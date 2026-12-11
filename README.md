@@ -6,6 +6,26 @@
 
 ### Backend
 
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Create `backend/.env.test` with a separate real MongoDB database URI:
+
+```env
+TEST_MONGO_URI=mongodb://127.0.0.1:27017/event-ticket-booking-test
+```
+
+Run backend checks:
+
+```bash
+npm test
+npm run build
+```
+
 ### Frontend
 
 ## Screenshots
@@ -13,3 +33,6 @@
 ## Test Report
 
 ## My AI Usage"
+
+- AI assisted with backend project setup, TypeScript/Jest configuration, real MongoDB test harness, and the health-check TDD cycle."
+"# Event-Ticket-Booking-System-Kata" 
