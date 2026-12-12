@@ -2,6 +2,7 @@ import { useState } from "react";
 import apiClient from "../api/api-client";
 import { getApiErrorMessage } from "../api/get-api-error-message";
 import Toast from "../components/Toast";
+import { hasEventStarted } from "./event-status";
 
 type BookingState =
   | { status: "idle" | "submitting" }
@@ -25,11 +26,7 @@ function EventBookingControls({
   const [bookingState, setBookingState] = useState<BookingState>({
     status: "idle",
   });
-  const eventTime = new Date(dateTime).getTime();
-  const isUnavailable =
-    seatsAvailable < 1 ||
-    !Number.isFinite(eventTime) ||
-    eventTime <= Date.now();
+  const isUnavailable = seatsAvailable < 1 || hasEventStarted(dateTime);
 
   async function bookTickets() {
     setBookingState({ status: "submitting" });

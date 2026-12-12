@@ -1,9 +1,9 @@
 import type { EventSummary } from "../types/event";
 import EventBookingControls from "./EventBookingControls";
+import { hasEventStarted } from "./event-status";
 
 function EventCard({ event }: { event: EventSummary }) {
-  const eventTime = new Date(event.dateTime).getTime();
-  const hasStarted = !Number.isFinite(eventTime) || eventTime <= Date.now();
+  const hasStarted = hasEventStarted(event.dateTime);
   const isSoldOut = event.seatsAvailable < 1;
 
   return (
