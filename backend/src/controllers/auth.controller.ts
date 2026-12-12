@@ -1,9 +1,6 @@
 import { NextFunction, Request, Response } from "express";
-import {
-  authService,
-  AuthValidationError,
-  DuplicateEmailError,
-} from "../services/auth.service";
+import { AppError } from "../errors/app-error";
+import { authService } from "../services/auth.service";
 
 export async function register(
   request: Request,
@@ -14,13 +11,8 @@ export async function register(
     const user = await authService.register(request.body);
     response.status(201).json({ user });
   } catch (error) {
-    if (error instanceof AuthValidationError) {
-      response.status(400).json({ message: error.message });
-      return;
-    }
-
-    if (error instanceof DuplicateEmailError) {
-      response.status(409).json({ message: error.message });
+    if (error instanceof AppError) {
+      response.status(error.statusCode).json({ message: error.message });
       return;
     }
 
