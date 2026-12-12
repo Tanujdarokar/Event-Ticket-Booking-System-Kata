@@ -13,30 +13,43 @@ export interface RegisterInput {
   password: string;
 }
 
+interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+function validateLoginInput(input: unknown): LoginCredentials {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    !("email" in input) ||
+    !("password" in input)
+  ) {
+    throw new ValidationError("Email and password are required");
+  }
+
+  const { email: emailInput, password } = input;
+  if (
+    typeof emailInput !== "string" ||
+    !emailInput.trim() ||
+    typeof password !== "string" ||
+    !password
+  ) {
+    throw new ValidationError("Email and password are required");
+  }
+
+  const email = emailInput.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ValidationError("Invalid email address");
+  }
+
+  return { email, password };
+}
+
 export const authService = {
   async login(input: unknown) {
-    if (!input || typeof input !== "object" || Array.isArray(input)) {
-      throw new ValidationError("Email and password are required");
-    }
-
-    const credentials = input as Record<string, unknown>;
-    const emailInput = credentials.email;
-    const passwordInput = credentials.password;
-    if (
-      typeof emailInput !== "string" ||
-      !emailInput.trim() ||
-      typeof passwordInput !== "string" ||
-      !passwordInput
-    ) {
-      throw new ValidationError("Email and password are required");
-    }
-
-    const email = emailInput.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new ValidationError("Invalid email address");
-    }
-
-    const password = passwordInput;
+    const { email, password } = validateLoginInput(input);
     const user = await userRepository.findByEmail(email);
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
