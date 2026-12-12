@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   validateAuthForm,
   type AuthFormValues,
@@ -102,6 +103,15 @@ function AuthForm({ mode, serverError, onSubmit }: AuthFormProps) {
             {isRegister ? "Create account" : "Sign in"}
           </button>
         </form>
+        <p className="mt-4 text-center text-sm text-slate-600">
+          {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
+          <Link
+            className="font-medium text-indigo-600 hover:text-indigo-700"
+            to={isRegister ? "/login" : "/register"}
+          >
+            {isRegister ? "Sign in" : "Create an account"}
+          </Link>
+        </p>
       </section>
     </main>
   );

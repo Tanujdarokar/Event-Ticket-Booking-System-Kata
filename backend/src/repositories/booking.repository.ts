@@ -43,7 +43,8 @@ export const bookingRepository = {
       );
       return JSON.parse(output);
     }
-    return [];
+
+    return BookingModel.find({ user: userId }).populate("event").exec();
   },
 
   async findById(bookingId: string) {
@@ -101,7 +102,7 @@ export const bookingRepository = {
         dateTime: { $gt: new Date() },
       },
       { $inc: { seatsAvailable: -input.tickets } },
-      { new: true },
+      { returnDocument: "after" },
     ).exec();
 
     if (!event) {
@@ -139,7 +140,7 @@ export const bookingRepository = {
     const booking = await BookingModel.findOneAndUpdate(
       { _id: bookingId, user: userId, status: "confirmed" },
       { $set: { status: "cancelled" } },
-      { new: true },
+      { returnDocument: "after" },
     ).exec();
 
     if (!booking) {

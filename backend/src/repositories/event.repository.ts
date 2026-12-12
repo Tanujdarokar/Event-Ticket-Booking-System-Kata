@@ -146,7 +146,7 @@ export const eventRepository = {
     }
 
     return EventModel.findByIdAndUpdate(eventId, input, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).exec();
   },
@@ -172,7 +172,7 @@ export const eventRepository = {
     return EventModel.findByIdAndUpdate(
       eventId,
       { $inc: { seatsAvailable: seats } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).exec();
   },
 

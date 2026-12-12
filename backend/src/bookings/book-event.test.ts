@@ -259,3 +259,58 @@ describe("POST /api/events/:id/book", () => {
     expect(updatedEvent.seatsAvailable).toBe(97);
   });
 });
+
+describe("GET /api/bookings/me", () => {
+  it("lists the authenticated user's confirmed bookings from the production path", async () => {
+    const email = "my-bookings-user@example.com";
+    const password = "password123";
+    const registered = await apiRequest("/api/auth/register", {
+      method: "POST",
+      body: { name: "Bookings User", email, password },
+    });
+    expect(registered.status).toBe(201);
+
+    const login = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+    });
+    expect(login.status).toBe(200);
+    const token = login.body.token as string;
+
+    const created = await apiRequest("/api/events", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        eventCode: "MY-BOOKINGS-PRODUCTION",
+        name: "Production Booking List Event",
+        venue: "Test Venue",
+        category: "concert",
+        dateTime: "2099-09-20T18:30:00.000Z",
+        ticketPrice: 300,
+        seatsAvailable: 2,
+      },
+    });
+    expect(created.status).toBe(201);
+
+    const eventId = created.body.event._id as string;
+    const booking = await apiRequest(`/api/events/${eventId}/book`, {
+      method: "POST",
+      token,
+      body: { tickets: 1 },
+    });
+    expect(booking.status).toBe(201);
+
+    const response = await apiRequest("/api/bookings/me", { token });
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: expect.objectContaining({ _id: eventId }),
+          tickets: 1,
+          status: "confirmed",
+        }),
+      ]),
+    );
+  }, 30_000);
+});

@@ -151,6 +151,22 @@ describe("authentication forms", () => {
     });
   });
 
+  it("provides a link from login to registration", () => {
+    renderAt("/login");
+
+    expect(
+      screen.getByRole("link", { name: "Create an account" }).getAttribute("href"),
+    ).toBe("/register");
+  });
+
+  it("provides a link from registration back to login", () => {
+    renderAt("/register");
+
+    expect(
+      screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
+    ).toBe("/login");
+  });
+
   it("shows the login API error", async () => {
     vi.spyOn(apiClient, "post").mockRejectedValue({
       response: { data: { message: "Invalid email or password" } },

@@ -16,7 +16,7 @@ export interface AuthUser {
 
 interface AuthContextValue {
   user: AuthUser | null;
-  login: (token: string) => void;
+  login: (token: string) => AuthUser;
   logout: () => void;
 }
 
@@ -34,7 +34,7 @@ function getStoredUser(): AuthUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser);
 
-  const login = useCallback((token: string) => {
+  const login = useCallback((token: string): AuthUser => {
     const authenticatedUser = decodeAuthToken(token);
     if (!authenticatedUser) {
       throw new Error("Login response contained an invalid token");
@@ -42,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     localStorage.setItem("token", token);
     setUser(authenticatedUser);
+    return authenticatedUser;
   }, []);
 
   const logout = useCallback(() => {

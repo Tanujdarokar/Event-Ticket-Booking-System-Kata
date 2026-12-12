@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import apiClient from "../api/api-client";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth, type UserRole } from "../auth/AuthContext";
+import { getHomePath } from "../auth/get-home-path";
 import AuthForm from "./AuthForm";
 import type { AuthFormValues } from "./auth-validation";
 import { getAuthErrorMessage } from "./auth-error";
@@ -14,16 +15,19 @@ function LoginPage() {
   async function submitLogin(values: AuthFormValues) {
     setServerError(null);
     try {
-      const response = await apiClient.post<{ token: string }>(
-        "/auth/login",
-        values,
-      );
+      const response = await apiClient.post<{
+        token: string;
+        user?: { role?: UserRole };
+      }>("/auth/login", values);
       if (!response.data.token) {
         throw new Error("Login response did not include a token");
       }
 
-      login(response.data.token);
-      navigate("/events", { replace: true });
+      const authenticatedUser = login(response.data.token);
+      navigate(
+        getHomePath(response.data.user?.role ?? authenticatedUser.role),
+        { replace: true },
+      );
     } catch (error) {
       setServerError(getAuthErrorMessage(error));
     }

@@ -16,18 +16,21 @@ function BookingCard({
   isCancelling,
   onCancel,
 }: BookingCardProps) {
+  const eventName = booking.event?.name ?? "Unavailable event";
+  const eventVenue = booking.event?.venue ?? "—";
   const canCancel =
-    booking.status === "confirmed" && isFutureEvent(booking.event.dateTime);
+    booking.status === "confirmed" &&
+    Boolean(booking.event && isFutureEvent(booking.event.dateTime));
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="mb-3 text-xl font-semibold text-slate-900">
-        {booking.event.name}
+        {eventName}
       </h2>
       <dl className="space-y-2 text-sm text-slate-600">
         <div>
           <dt className="sr-only">Venue</dt>
-          <dd>{booking.event.venue}</dd>
+          <dd>{eventVenue}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>Tickets</dt>
