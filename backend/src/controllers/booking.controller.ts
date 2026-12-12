@@ -3,14 +3,25 @@ import { AppError } from "../errors/app-error";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { bookingService } from "../services/booking.service";
 
+function getCallerId(
+  request: AuthenticatedRequest,
+  response: Response,
+): string | null {
+  if (!request.user) {
+    response.status(401).json({ message: "Authentication required" });
+    return null;
+  }
+  return request.user.id;
+}
+
 export async function bookEvent(
   request: AuthenticatedRequest,
   response: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    if (!request.user) {
-      response.status(401).json({ message: "Authentication required" });
+    const callerId = getCallerId(request, response);
+    if (!callerId) {
       return;
     }
 
@@ -20,7 +31,7 @@ export async function bookEvent(
 
     const booking = await bookingService.book(
       eventId,
-      request.user.id,
+      callerId,
       request.body?.tickets,
     );
     response.status(201).json({ booking });
@@ -39,12 +50,12 @@ export async function listMyBookings(
   next: NextFunction,
 ): Promise<void> {
   try {
-    if (!request.user) {
-      response.status(401).json({ message: "Authentication required" });
+    const callerId = getCallerId(request, response);
+    if (!callerId) {
       return;
     }
 
-    const bookings = await bookingService.listForUser(request.user.id);
+    const bookings = await bookingService.listForUser(callerId);
     response.status(200).json({ bookings });
   } catch (error) {
     next(error);
