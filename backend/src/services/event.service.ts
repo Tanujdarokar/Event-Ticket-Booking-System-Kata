@@ -89,6 +89,24 @@ async function getExistingEvent(eventId: string) {
   return event;
 }
 
+function validateSeatAddition(input: unknown): number {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    !("seats" in input)
+  ) {
+    throw new ValidationError("Seats must be a positive whole number");
+  }
+
+  const seats = input.seats;
+  if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1) {
+    throw new ValidationError("Seats must be a positive whole number");
+  }
+
+  return seats;
+}
+
 export const eventService = {
   async listUpcoming() {
     return eventRepository.findUpcoming();
@@ -118,15 +136,7 @@ export const eventService = {
   },
 
   async addSeats(eventId: string, input: unknown) {
-    if (!input || typeof input !== "object" || Array.isArray(input)) {
-      throw new ValidationError("Seats must be a positive whole number");
-    }
-
-    const seats = (input as { seats?: unknown }).seats;
-    if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1) {
-      throw new ValidationError("Seats must be a positive whole number");
-    }
-
+    const seats = validateSeatAddition(input);
     await getExistingEvent(eventId);
     const event = await eventRepository.addSeatsById(eventId, seats);
     if (!event) {
