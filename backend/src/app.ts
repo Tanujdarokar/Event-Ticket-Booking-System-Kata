@@ -1,7 +1,8 @@
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import authRouter from "./routes/auth.routes";
 import eventRouter from "./routes/event.routes";
 import bookingRouter from "./routes/booking.routes";
+import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 
 const app = express();
 
@@ -15,22 +16,7 @@ app.get("/api/health", (_request, response) => {
   response.status(200).json({ status: "ok" });
 });
 
-app.use((_request, response) => {
-  response.status(404).json({ message: "Route not found" });
-});
-
-app.use(
-  (
-    error: unknown,
-    _request: Request,
-    response: Response,
-    _next: NextFunction,
-  ) => {
-    const message =
-      error instanceof Error ? error.message : "Internal server error";
-
-    response.status(500).json({ message });
-  },
-);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

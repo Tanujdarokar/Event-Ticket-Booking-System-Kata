@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import { ForbiddenError, UnauthorizedError } from "../errors/app-error";
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -15,7 +16,7 @@ export function authenticate(
 ): void {
   const authorization = request.headers.authorization;
   if (!authorization?.startsWith("Bearer ")) {
-    response.status(401).json({ message: "Authentication required" });
+    next(new UnauthorizedError());
     return;
   }
 
@@ -26,7 +27,7 @@ export function authenticate(
     ) as JwtPayload;
 
     if (!payload.sub || !["user", "admin"].includes(String(payload.role))) {
-      response.status(401).json({ message: "Malformed authentication token" });
+      next(new UnauthorizedError("Malformed authentication token"));
       return;
     }
 
@@ -36,7 +37,11 @@ export function authenticate(
     };
     next();
   } catch {
-    response.status(401).json({ message: "Invalid or expired authentication token" });
+    next(
+      new UnauthorizedError(
+        "Invalid or expired authentication token",
+      ),
+    );
   }
 }
 
@@ -46,7 +51,7 @@ export function requireAdmin(
   next: NextFunction,
 ): void {
   if (request.user?.role !== "admin") {
-    response.status(403).json({ message: "Admin access required" });
+    next(new ForbiddenError("Admin access required"));
     return;
   }
 

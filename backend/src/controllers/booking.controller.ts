@@ -2,13 +2,14 @@ import { NextFunction, Response } from "express";
 import { AppError } from "../errors/app-error";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { bookingService } from "../services/booking.service";
+import { UnauthorizedError } from "../errors/app-error";
 
 function getCallerId(
   request: AuthenticatedRequest,
-  response: Response,
+  next: (error: unknown) => void,
 ): string | null {
   if (!request.user) {
-    response.status(401).json({ message: "Authentication required" });
+    next(new UnauthorizedError());
     return null;
   }
   return request.user.id;
@@ -20,7 +21,7 @@ export async function bookEvent(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const callerId = getCallerId(request, response);
+    const callerId = getCallerId(request, next);
     if (!callerId) {
       return;
     }
@@ -50,7 +51,7 @@ export async function listMyBookings(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const callerId = getCallerId(request, response);
+    const callerId = getCallerId(request, next);
     if (!callerId) {
       return;
     }

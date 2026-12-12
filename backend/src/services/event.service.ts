@@ -1,4 +1,7 @@
-import { AppError } from "../errors/app-error";
+import {
+  ConflictError,
+  ValidationError,
+} from "../errors/app-error";
 import { CreateEventInput, eventRepository } from "../repositories/event.repository";
 
 const EVENT_CATEGORIES = ["concert", "conference", "sports", "theatre"] as const;
@@ -19,14 +22,14 @@ function validateRequiredFields(input: Partial<CreateEventInput>): void {
       (field) => input[field] === undefined || input[field] === null,
     )
   ) {
-    throw new AppError(400, "All event fields are required");
+    throw new ValidationError("All event fields are required");
   }
 }
 
 function parseEventDate(value: Date | string): Date {
   const dateTime = new Date(value);
   if (Number.isNaN(dateTime.getTime())) {
-    throw new AppError(400, "Invalid event dateTime");
+    throw new ValidationError("Invalid event dateTime");
   }
   return dateTime;
 }
@@ -44,7 +47,7 @@ export const eventService = {
         input.category as (typeof EVENT_CATEGORIES)[number],
       )
     ) {
-      throw new AppError(400, "Invalid event category");
+      throw new ValidationError("Invalid event category");
     }
 
     if (
@@ -54,18 +57,18 @@ export const eventService = {
       input.seatsAvailable < 1 ||
       !Number.isInteger(input.seatsAvailable)
     ) {
-      throw new AppError(400, "Invalid ticket price or seats available");
+      throw new ValidationError("Invalid ticket price or seats available");
     }
 
     const dateTime = parseEventDate(input.dateTime as Date);
 
     const eventCode = String(input.eventCode).trim();
     if (!eventCode) {
-      throw new AppError(400, "eventCode is required");
+      throw new ValidationError("eventCode is required");
     }
 
     if (await eventRepository.findByEventCode(eventCode)) {
-      throw new AppError(409, "Event code already exists");
+      throw new ConflictError("Event code already exists");
     }
 
     return eventRepository.create({

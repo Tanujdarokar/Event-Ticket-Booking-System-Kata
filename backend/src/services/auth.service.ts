@@ -1,6 +1,9 @@
 import bcrypt from "bcryptjs";
 import { userRepository } from "../repositories/user.repository";
-import { AppError } from "../errors/app-error";
+import {
+  ConflictError,
+  ValidationError,
+} from "../errors/app-error";
 
 export interface RegisterInput {
   name: string;
@@ -15,8 +18,7 @@ export const authService = {
     const password = input.password;
 
     if (!name || !email || !password) {
-      throw new AppError(
-        400,
+      throw new ValidationError(
         "Name, email and password are required",
       );
     }
@@ -24,18 +26,17 @@ export const authService = {
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      throw new AppError(400, "Invalid email address");
+      throw new ValidationError("Invalid email address");
     }
 
     if (password.length < 8) {
-      throw new AppError(
-        400,
+      throw new ValidationError(
         "Password must be at least 8 characters",
       );
     }
 
     if (await userRepository.findByEmail(email)) {
-      throw new AppError(409, "Email already exists");
+      throw new ConflictError("Email already exists");
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
