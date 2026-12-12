@@ -15,6 +15,43 @@ const adminToken = jwt.sign(
 );
 
 describe("POST /api/events/:id/book", () => {
+  it("allows only one of two users to book the last seat", async () => {
+    const created = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: "BOOK-CONCURRENT",
+        name: "Concurrent Booking Event",
+        venue: "Test Venue",
+        category: "concert",
+        dateTime: "2099-09-20T18:30:00.000Z",
+        ticketPrice: 300,
+        seatsAvailable: 1,
+      });
+
+    expect(created.status).toBe(201);
+    const eventId = created.body.event._id;
+
+    const secondUserToken = jwt.sign(
+      { sub: "second-booking-user-id", role: "user" },
+      process.env.JWT_SECRET as string,
+      { expiresIn: "1h" },
+    );
+
+    const [first, second] = await Promise.all([
+      request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ tickets: 1 }),
+      request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set("Authorization", `Bearer ${secondUserToken}`)
+        .send({ tickets: 1 }),
+    ]);
+
+    expect([first.status, second.status].sort()).toEqual([400, 201]);
+  });
+
   it("decreases seats and saves a confirmed booking", async () => {
     const created = await request(app)
       .post("/api/events")
