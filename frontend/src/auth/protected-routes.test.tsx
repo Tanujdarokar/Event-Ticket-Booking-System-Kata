@@ -1,7 +1,8 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "../App";
+import apiClient from "../api/api-client";
 
 function createToken(role: "user" | "admin") {
   const payload = btoa(
@@ -62,10 +63,13 @@ describe("protected routes", () => {
 
   it("allows admins to access admin-only routes", async () => {
     localStorage.setItem("token", createToken("admin"));
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: { events: [] },
+    } as never);
     renderAt("/admin");
 
     expect(
-      await screen.findByRole("heading", { name: "Admin dashboard" }),
+      await screen.findByRole("heading", { name: "Admin panel" }),
     ).toBeTruthy();
     expect(screen.getByTestId("current-path").textContent).toBe("/admin");
   });

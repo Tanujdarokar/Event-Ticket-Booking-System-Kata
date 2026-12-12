@@ -5,6 +5,7 @@ import EventsDashboard from "./pages/EventsDashboard";
 import LoginPage from "./pages/LoginPage";
 import MyBookings from "./pages/MyBookings";
 import RegisterPage from "./pages/RegisterPage";
+import AdminPanel from "./pages/AdminPanel";
 
 function App() {
   return (
@@ -18,14 +19,7 @@ function App() {
           <Route path="/bookings" element={<MyBookings />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>
-          <Route
-            path="/admin"
-            element={
-              <main className="p-8">
-                <h1 className="text-3xl font-semibold">Admin dashboard</h1>
-              </main>
-            }
-          />
+          <Route path="/admin" element={<AdminPanel />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
