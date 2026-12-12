@@ -1,0 +1,51 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { EventModel } from "../models/event.model";
+
+export interface CreateEventInput {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: "concert" | "conference" | "sports" | "theatre";
+  dateTime: Date;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+function useTestMongo(): boolean {
+  return process.env.NODE_ENV === "test";
+}
+
+export const eventRepository = {
+  async findByEventCode(eventCode: string) {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "find-event", JSON.stringify({ eventCode })],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.findOne({ eventCode }).exec();
+  },
+
+  async create(input: CreateEventInput) {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      execFileSync(
+        process.execPath,
+        [helper, uri, "create-event", JSON.stringify(input)],
+        { stdio: "inherit" },
+      );
+      return eventRepository.findByEventCode(input.eventCode);
+    }
+
+    return EventModel.create(input);
+  },
+};
