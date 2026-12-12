@@ -45,6 +45,51 @@ afterEach(() => {
 });
 
 describe("authentication forms", () => {
+  it("shows login validation messages without calling the API", async () => {
+    const post = vi.spyOn(apiClient, "post");
+    renderAt("/login");
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "not-an-email" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Enter your password.")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("shows registration name and password validation messages", async () => {
+    const post = vi.spyOn(apiClient, "post");
+    renderAt("/register");
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "short" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Enter your full name.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Ada Lovelace" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByText("Password must be at least 8 characters."),
+    ).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("shows a validation message for an invalid registration email", async () => {
     const post = vi.spyOn(apiClient, "post");
     renderAt("/register");

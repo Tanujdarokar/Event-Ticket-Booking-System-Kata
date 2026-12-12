@@ -99,6 +99,10 @@ describe("admin panel", () => {
         }),
       );
     });
+    expect(await screen.findByText("Event created.")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "New Conference" }),
+    ).toBeTruthy();
   });
 
   it("shows a duplicate event-code API error", async () => {
@@ -134,6 +138,10 @@ describe("admin panel", () => {
         expect.objectContaining({ name: "Updated Concert" }),
       );
     });
+    expect(await screen.findByText("Event updated.")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Updated Concert" }),
+    ).toBeTruthy();
   });
 
   it("deletes an event", async () => {
@@ -176,5 +184,7 @@ describe("admin panel", () => {
         seats: 12,
       });
     });
+    expect(await screen.findByText("Seats added.")).toBeTruthy();
+    expect(screen.getByText(/132 seats/)).toBeTruthy();
   });
 });

@@ -8,6 +8,15 @@ import { CreateEventInput, eventRepository } from "../repositories/event.reposit
 
 const EVENT_CATEGORIES = ["concert", "conference", "sports", "theatre"] as const;
 
+function isEventCategory(
+  value: unknown,
+): value is (typeof EVENT_CATEGORIES)[number] {
+  return (
+    typeof value === "string" &&
+    EVENT_CATEGORIES.some((category) => category === value)
+  );
+}
+
 function validateRequiredFields(input: Partial<CreateEventInput>): void {
   const requiredFields: Array<keyof CreateEventInput> = [
     "eventCode",
@@ -107,25 +116,47 @@ function validateSeatAddition(input: unknown): number {
   return seats;
 }
 
-function validateNameSearch(query: unknown): { name?: string } {
+function validateSearchQuery(query: unknown): {
+  name?: string;
+  venue?: string;
+  category?: (typeof EVENT_CATEGORIES)[number];
+} {
   if (!query || typeof query !== "object" || Array.isArray(query)) {
     throw new ValidationError("Invalid search query");
   }
 
-  if (Object.keys(query).some((key) => key !== "name")) {
+  const search = query as Record<string, unknown>;
+  if (
+    Object.keys(search).some(
+      (key) => key !== "name" && key !== "venue" && key !== "category",
+    )
+  ) {
     throw new ValidationError("Invalid search query");
   }
 
-  if (!("name" in query)) {
-    return {};
-  }
-
-  const name = query.name;
-  if (typeof name !== "string") {
+  const name = parseSearchText(search.name);
+  const venue = parseSearchText(search.venue);
+  const category = search.category;
+  if (category !== undefined && !isEventCategory(category)) {
     throw new ValidationError("Invalid search query");
   }
 
-  return { name: name.trim() || undefined };
+  if ([name, venue, category].filter(Boolean).length > 1) {
+    throw new ValidationError("Invalid search query");
+  }
+
+  return { name, venue, category };
+}
+
+function parseSearchText(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    throw new ValidationError("Invalid search query");
+  }
+
+  return value.trim() || undefined;
 }
 
 export const eventService = {
@@ -134,10 +165,14 @@ export const eventService = {
   },
 
   async search(query: unknown) {
-    const { name } = validateNameSearch(query);
+    const { name, venue, category } = validateSearchQuery(query);
     return name
       ? eventRepository.findUpcomingByName(name)
-      : eventRepository.findUpcoming();
+      : venue
+        ? eventRepository.findUpcomingByVenue(venue)
+        : category
+          ? eventRepository.findUpcomingByCategory(category)
+          : eventRepository.findUpcoming();
   },
 
   async create(input: Partial<CreateEventInput>) {

@@ -1,6 +1,11 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { EventModel } from "../models/event.model";
+import {
+  EventSearchCriteria,
+  buildUpcomingEventFilter,
+  escapeRegex,
+} from "./event-search-filter";
 
 export interface CreateEventInput {
   eventCode: string;
@@ -16,8 +21,30 @@ function useTestMongo(): boolean {
   return process.env.NODE_ENV === "test";
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+async function findUpcomingByField(criteria: EventSearchCriteria) {
+  const filter = buildUpcomingEventFilter(criteria);
+  const queryValue =
+    criteria.field === "category"
+      ? criteria.value
+      : escapeRegex(criteria.value);
+  if (useTestMongo()) {
+    const uri = process.env.TEST_MONGO_URI;
+    if (!uri) throw new Error("TEST_MONGO_URI must be set");
+    const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+    const output = execFileSync(
+      process.execPath,
+      [
+        helper,
+        uri,
+        "search-upcoming-events-by-field",
+        JSON.stringify({ field: criteria.field, value: queryValue }),
+      ],
+      { encoding: "utf8" },
+    );
+    return JSON.parse(output);
+  }
+
+  return EventModel.find(filter).sort({ dateTime: 1 }).exec();
 }
 
 export const eventRepository = {
@@ -41,30 +68,15 @@ export const eventRepository = {
   },
 
   async findUpcomingByName(name: string) {
-    const escapedName = escapeRegex(name);
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [
-          helper,
-          uri,
-          "search-upcoming-events-by-name",
-          JSON.stringify({ name: escapedName }),
-        ],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
-    }
+    return findUpcomingByField({ field: "name", value: name });
+  },
 
-    return EventModel.find({
-      dateTime: { $gte: new Date() },
-      name: { $regex: escapedName, $options: "i" },
-    })
-      .sort({ dateTime: 1 })
-      .exec();
+  async findUpcomingByVenue(venue: string) {
+    return findUpcomingByField({ field: "venue", value: venue });
+  },
+
+  async findUpcomingByCategory(category: CreateEventInput["category"]) {
+    return findUpcomingByField({ field: "category", value: category });
   },
 
   async findByEventCode(eventCode: string) {

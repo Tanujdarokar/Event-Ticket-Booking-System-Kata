@@ -94,13 +94,36 @@ describe("event search and filters", () => {
     fireEvent.change(screen.getByLabelText("Search by name"), {
       target: { value: "Jazz night" },
     });
+    fireEvent.change(screen.getByLabelText("Venue"), {
+      target: { value: "Grand Hall" },
+    });
     fireEvent.change(screen.getByLabelText("Category"), {
       target: { value: "concert" },
+    });
+    fireEvent.change(screen.getByLabelText("Start date"), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("End date"), {
+      target: { value: "2099-12-31" },
+    });
+    fireEvent.change(screen.getByLabelText("Minimum price"), {
+      target: { value: "20" },
+    });
+    fireEvent.change(screen.getByLabelText("Maximum price"), {
+      target: { value: "80" },
     });
 
     await waitFor(() => {
       expect(get).toHaveBeenLastCalledWith("/events/search", {
-        params: { name: "Jazz night", category: "concert" },
+        params: {
+          name: "Jazz night",
+          venue: "Grand Hall",
+          category: "concert",
+          startDate: "2099-01-01",
+          endDate: "2099-12-31",
+          minPrice: "20",
+          maxPrice: "80",
+        },
       });
     });
 
@@ -115,5 +138,10 @@ describe("event search and filters", () => {
     expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe(
       "",
     );
+    expect((screen.getByLabelText("Venue") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Start date") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("End date") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Minimum price") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Maximum price") as HTMLInputElement).value).toBe("");
   });
 });

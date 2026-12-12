@@ -3,7 +3,7 @@ const { MongoClient, ObjectId } = require("mongodb");
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "delete-event", "add-event-seats", "has-confirmed-bookings", "find-upcoming-events", "search-upcoming-events-by-name", "find-event-by-id", "find-booking-by-id", "cancel-booking", "book-event", "find-my-bookings"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "delete-event", "add-event-seats", "has-confirmed-bookings", "find-upcoming-events", "search-upcoming-events-by-field", "find-event-by-id", "find-booking-by-id", "cancel-booking", "book-event", "find-my-bookings"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -48,16 +48,27 @@ async function main() {
       return;
     }
 
-    if (action === "search-upcoming-events-by-name") {
+    if (action === "search-upcoming-events-by-field") {
       const payload = JSON.parse(payloadJson);
-      const eventsByName = await events
+      if (
+        payload.field !== "name" &&
+        payload.field !== "venue" &&
+        payload.field !== "category"
+      ) {
+        throw new Error("Invalid event search field");
+      }
+
+      const condition = payload.field === "category"
+        ? payload.value
+        : { $regex: payload.value, $options: "i" };
+      const eventsByField = await events
         .find({
           dateTime: { $gte: new Date() },
-          name: { $regex: payload.name, $options: "i" },
+          [payload.field]: condition,
         })
         .sort({ dateTime: 1 })
         .toArray();
-      process.stdout.write(JSON.stringify(eventsByName));
+      process.stdout.write(JSON.stringify(eventsByField));
       return;
     }
 

@@ -100,6 +100,17 @@ describe("event booking card", () => {
     expect(toastMessage.parentElement?.getAttribute("aria-live")).toBe("polite");
   });
 
+  it("keeps the ticket quantity at or above one", () => {
+    render(<EventCard event={makeEvent({ seatsAvailable: 5 })} />);
+
+    const quantity = screen.getByLabelText(
+      "Tickets for Evening Concert",
+    ) as HTMLInputElement;
+    fireEvent.change(quantity, { target: { value: "0" } });
+
+    expect(quantity.value).toBe("1");
+  });
+
   it("shows a clear error when booking fails", async () => {
     vi.spyOn(apiClient, "post").mockRejectedValue({
       response: { data: { message: "Not enough seats available" } },
