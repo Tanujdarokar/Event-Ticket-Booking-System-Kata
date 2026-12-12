@@ -5,6 +5,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { decodeAuthToken } from "./decode-auth-token";
 
 export type UserRole = "user" | "admin";
 
@@ -21,41 +22,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function decodeUser(token: string): AuthUser | null {
-  try {
-    const payloadPart = token.split(".")[1];
-    if (!payloadPart) return null;
-
-    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-    const paddedBase64 = base64.padEnd(
-      base64.length + ((4 - (base64.length % 4)) % 4),
-      "=",
-    );
-    const payload: unknown = JSON.parse(atob(paddedBase64));
-
-    if (typeof payload !== "object" || payload === null) return null;
-    const claims = payload as Record<string, unknown>;
-
-    if (
-      typeof claims.sub !== "string" ||
-      (claims.role !== "user" && claims.role !== "admin") ||
-      typeof claims.exp !== "number" ||
-      claims.exp <= Math.floor(Date.now() / 1000)
-    ) {
-      return null;
-    }
-
-    return { id: claims.sub, role: claims.role };
-  } catch {
-    return null;
-  }
-}
-
 function getStoredUser(): AuthUser | null {
   const token = localStorage.getItem("token");
   if (!token) return null;
 
-  const user = decodeUser(token);
+  const user = decodeAuthToken(token);
   if (!user) localStorage.removeItem("token");
   return user;
 }
@@ -64,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser);
 
   const login = useCallback((token: string) => {
-    const authenticatedUser = decodeUser(token);
+    const authenticatedUser = decodeAuthToken(token);
     if (!authenticatedUser) {
       throw new Error("Login response contained an invalid token");
     }
