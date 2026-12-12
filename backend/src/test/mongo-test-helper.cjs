@@ -1,9 +1,9 @@
 const { MongoClient } = require("mongodb");
 
 async function main() {
-  const [uri, action] = process.argv.slice(2);
+  const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -17,7 +17,24 @@ async function main() {
       return;
     }
 
-    await client.db().dropDatabase();
+    if (action === "drop") {
+      await client.db().dropDatabase();
+      return;
+    }
+
+    const users = client.db().collection("users");
+
+    if (action === "find") {
+      const payload = JSON.parse(payloadJson);
+      const user = await users.findOne({ email: payload.email });
+      process.stdout.write(JSON.stringify(user));
+      return;
+    }
+
+    if (action === "create") {
+      const payload = JSON.parse(payloadJson);
+      await users.insertOne(payload);
+    }
   } finally {
     await client.close();
   }

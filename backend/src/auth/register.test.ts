@@ -1,4 +1,5 @@
-import { MongoClient } from "mongodb";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import request from "supertest";
 import app from "../app";
 
@@ -22,21 +23,26 @@ describe("POST /api/auth/register", () => {
     const testMongoUri = process.env.TEST_MONGO_URI;
     expect(testMongoUri).toBeDefined();
 
-    const client = new MongoClient(testMongoUri as string);
-    await client.connect();
+    const helperPath = path.resolve(
+      __dirname,
+      "../test/mongo-test-helper.cjs",
+    );
+    const output = execFileSync(
+      process.execPath,
+      [
+        helperPath,
+        testMongoUri as string,
+        "find",
+        JSON.stringify({ email: "ada@example.com" }),
+      ],
+      { encoding: "utf8" },
+    );
+    const storedUser = JSON.parse(output);
 
-    try {
-      const storedUser = await client.db().collection("users").findOne({
-        email: "ada@example.com",
-      });
-
-      expect(storedUser).not.toBeNull();
-      expect(storedUser?.password).not.toBe("StrongPassword1!");
-      expect(storedUser?.password).toEqual(expect.any(String));
-      expect(String(storedUser?.password).length).toBeGreaterThanOrEqual(60);
-    } finally {
-      await client.close();
-    }
+    expect(storedUser).not.toBeNull();
+    expect(storedUser.password).not.toBe("StrongPassword1!");
+    expect(storedUser.password).toEqual(expect.any(String));
+    expect(String(storedUser.password).length).toBeGreaterThanOrEqual(60);
   });
 
   it("rejects a duplicate email", async () => {
