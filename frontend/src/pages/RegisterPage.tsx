@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import apiClient from "../api/api-client";
 import AuthForm from "./AuthForm";
-import type { AuthFormValues } from "./AuthForm";
+import type { AuthFormValues } from "./auth-validation";
 import { getAuthErrorMessage } from "./auth-error";
 
 function RegisterPage() {

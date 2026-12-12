@@ -1,14 +1,13 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-
-export interface AuthFormValues {
-  name?: string;
-  email: string;
-  password: string;
-}
+import {
+  validateAuthForm,
+  type AuthFormValues,
+  type AuthMode,
+} from "./auth-validation";
 
 interface AuthFormProps {
-  mode: "login" | "register";
+  mode: AuthMode;
   serverError: string | null;
   onSubmit: (values: AuthFormValues) => Promise<void>;
 }
@@ -22,32 +21,17 @@ function AuthForm({ mode, serverError, onSubmit }: AuthFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setValidationError(null);
 
-    if (isRegister && !name.trim()) {
-      setValidationError("Enter your full name.");
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setValidationError("Enter a valid email address.");
-      return;
-    }
-
-    if (!password || (isRegister && password.length < 8)) {
-      setValidationError(
-        isRegister
-          ? "Password must be at least 8 characters."
-          : "Enter your password.",
-      );
-      return;
-    }
-
-    await onSubmit({
+    const values: AuthFormValues = {
       ...(isRegister ? { name: name.trim() } : {}),
       email: email.trim(),
       password,
-    });
+    };
+    const error = validateAuthForm(mode, values);
+    setValidationError(error);
+    if (error) return;
+
+    await onSubmit(values);
   }
 
   return (
