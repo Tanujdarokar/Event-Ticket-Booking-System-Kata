@@ -9,7 +9,7 @@ booking with atomic last-seat protection, and the authenticated user's booking
 list. The frontend includes authentication forms, event discovery and search,
 booking controls, booking history, and admin management screens.
 
-Backend API work still pending includes login, event search/update/delete and
+Backend API work still pending includes login, event search/delete and
 add-seats endpoints, and booking cancellation. The screenshots below show the
 frontend with a local demo API and are not evidence of end-to-end integration.
 

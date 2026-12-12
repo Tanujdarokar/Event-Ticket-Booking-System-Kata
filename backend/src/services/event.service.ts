@@ -1,5 +1,6 @@
 import {
   ConflictError,
+  NotFoundError,
   ValidationError,
 } from "../errors/app-error";
 import { CreateEventInput, eventRepository } from "../repositories/event.repository";
@@ -72,6 +73,60 @@ export const eventService = {
     }
 
     return eventRepository.create({
+      eventCode,
+      name: String(input.name).trim(),
+      venue: String(input.venue).trim(),
+      category: input.category as CreateEventInput["category"],
+      dateTime,
+      ticketPrice: input.ticketPrice,
+      seatsAvailable: input.seatsAvailable,
+    });
+  },
+
+  async update(eventId: string, input: Partial<CreateEventInput>) {
+    if (!/^[a-f\d]{24}$/i.test(eventId)) {
+      throw new ValidationError("Invalid event id");
+    }
+
+    const existingEvent = await eventRepository.findById(eventId);
+    if (!existingEvent) {
+      throw new NotFoundError("Event not found");
+    }
+
+    validateRequiredFields(input);
+
+    if (
+      !EVENT_CATEGORIES.includes(
+        input.category as (typeof EVENT_CATEGORIES)[number],
+      )
+    ) {
+      throw new ValidationError("Invalid event category");
+    }
+
+    if (
+      typeof input.ticketPrice !== "number" ||
+      input.ticketPrice < 0 ||
+      typeof input.seatsAvailable !== "number" ||
+      input.seatsAvailable < 1 ||
+      !Number.isInteger(input.seatsAvailable)
+    ) {
+      throw new ValidationError("Invalid ticket price or seats available");
+    }
+
+    const dateTime = parseEventDate(input.dateTime as Date);
+    const eventCode = String(input.eventCode).trim();
+    if (!eventCode) {
+      throw new ValidationError("eventCode is required");
+    }
+
+    if (
+      eventCode !== existingEvent.eventCode &&
+      await eventRepository.findByEventCode(eventCode)
+    ) {
+      throw new ConflictError("Event code already exists");
+    }
+
+    return eventRepository.updateById(eventId, {
       eventCode,
       name: String(input.name).trim(),
       venue: String(input.venue).trim(),

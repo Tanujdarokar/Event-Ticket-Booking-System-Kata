@@ -52,6 +52,22 @@ export const eventRepository = {
     return EventModel.findOne({ eventCode }).exec();
   },
 
+  async findById(eventId: string) {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "find-event-by-id", JSON.stringify({ eventId })],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.findById(eventId).exec();
+  },
+
   async create(input: CreateEventInput) {
     if (useTestMongo()) {
       const uri = process.env.TEST_MONGO_URI;
@@ -66,5 +82,29 @@ export const eventRepository = {
     }
 
     return EventModel.create(input);
+  },
+
+  async updateById(eventId: string, input: CreateEventInput) {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [
+          helper,
+          uri,
+          "update-event",
+          JSON.stringify({ eventId, event: input }),
+        ],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.findByIdAndUpdate(eventId, input, {
+      new: true,
+      runValidators: true,
+    }).exec();
   },
 };
