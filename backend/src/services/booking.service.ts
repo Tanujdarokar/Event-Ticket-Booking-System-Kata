@@ -31,6 +31,13 @@ export const bookingService = {
       throw new AppError(400, "Past events cannot be booked");
     }
 
-    return bookingRepository.book({ eventId, userId, tickets });
+    try {
+      return await bookingRepository.book({ eventId, userId, tickets });
+    } catch (error) {
+      if (error instanceof Error && error.message === "INSUFFICIENT_SEATS") {
+        throw new AppError(400, "Not enough seats available");
+      }
+      throw error;
+    }
   },
 };

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { EventModel } from "../models/event.model";
+import { BookingModel } from "../models/booking.model";
 
 export interface BookEventInput {
   eventId: string;
@@ -34,8 +35,34 @@ export const bookingRepository = {
         [helper, uri, "book-event", JSON.stringify(input)],
         { encoding: "utf8" },
       );
-      return JSON.parse(output);
+      const result = JSON.parse(output);
+      if (result.insufficientSeats) {
+        throw new Error("INSUFFICIENT_SEATS");
+      }
+      return result;
     }
-    throw new Error("Booking persistence is not configured");
+
+    const event = await EventModel.findOneAndUpdate(
+      {
+        _id: input.eventId,
+        seatsAvailable: { $gte: input.tickets },
+        dateTime: { $gt: new Date() },
+      },
+      { $inc: { seatsAvailable: -input.tickets } },
+      { new: true },
+    ).exec();
+
+    if (!event) {
+      throw new Error("INSUFFICIENT_SEATS");
+    }
+
+    return BookingModel.create({
+      user: input.userId,
+      event: event._id,
+      tickets: input.tickets,
+      totalPrice: event.ticketPrice * input.tickets,
+      status: "confirmed",
+      bookedAt: new Date(),
+    });
   },
 };

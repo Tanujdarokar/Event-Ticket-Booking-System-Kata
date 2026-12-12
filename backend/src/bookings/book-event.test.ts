@@ -49,7 +49,9 @@ describe("POST /api/events/:id/book", () => {
         .send({ tickets: 1 }),
     ]);
 
-    expect([first.status, second.status].sort()).toEqual([400, 201]);
+    expect(
+      [first.status, second.status].sort((left, right) => left - right),
+    ).toEqual([201, 400]);
   });
 
   it("decreases seats and saves a confirmed booking", async () => {

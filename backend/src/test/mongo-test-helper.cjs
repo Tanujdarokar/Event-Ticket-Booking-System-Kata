@@ -75,17 +75,20 @@ async function main() {
 
     if (action === "book-event") {
       const payload = JSON.parse(payloadJson);
-      const event = await events.findOne({ _id: new ObjectId(payload.eventId) });
+      const event = await events.findOneAndUpdate(
+        {
+          _id: new ObjectId(payload.eventId),
+          seatsAvailable: { $gte: payload.tickets },
+          dateTime: { $gt: new Date() },
+        },
+        { $inc: { seatsAvailable: -payload.tickets } },
+        { returnDocument: "after" },
+      );
 
       if (!event) {
-        process.stdout.write(JSON.stringify({ notFound: true }));
+        process.stdout.write(JSON.stringify({ insufficientSeats: true }));
         return;
       }
-
-      await events.updateOne(
-        { _id: event._id },
-        { $set: { seatsAvailable: event.seatsAvailable - payload.tickets } },
-      );
 
       const booking = {
         user: payload.userId,
