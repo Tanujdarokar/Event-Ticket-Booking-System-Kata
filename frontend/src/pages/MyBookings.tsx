@@ -1,28 +1,12 @@
 import { useEffect, useState } from "react";
 import apiClient from "../api/api-client";
-
-interface UserBooking {
-  _id: string;
-  tickets: number;
-  totalPrice: number;
-  status: "confirmed" | "cancelled";
-  bookedAt: string;
-  event: {
-    name: string;
-    venue: string;
-    dateTime: string;
-  };
-}
+import BookingCard from "./BookingCard";
+import type { BookingSummary } from "../types/booking";
 
 type BookingsState =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "success"; bookings: UserBooking[] };
-
-function isFutureEvent(dateTime: string): boolean {
-  const eventTime = new Date(dateTime).getTime();
-  return Number.isFinite(eventTime) && eventTime > Date.now();
-}
+  | { status: "success"; bookings: BookingSummary[] };
 
 function MyBookings() {
   const [state, setState] = useState<BookingsState>({ status: "loading" });
@@ -34,7 +18,7 @@ function MyBookings() {
 
     async function loadBookings() {
       try {
-        const response = await apiClient.get<{ bookings: UserBooking[] }>(
+        const response = await apiClient.get<{ bookings: BookingSummary[] }>(
           "/bookings/me",
         );
         if (isMounted) {
@@ -96,52 +80,14 @@ function MyBookings() {
       )}
       {state.status === "success" && state.bookings.length > 0 && (
         <section aria-label="Your bookings" className="grid gap-5 md:grid-cols-2">
-          {state.bookings.map((booking) => {
-            const canCancel =
-              booking.status === "confirmed" &&
-              isFutureEvent(booking.event.dateTime);
-
-            return (
-              <article
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+          {state.bookings.map((booking) => (
+            <BookingCard
+                booking={booking}
+                isCancelling={cancellingId === booking._id}
                 key={booking._id}
-              >
-                <h2 className="mb-3 text-xl font-semibold text-slate-900">
-                  {booking.event.name}
-                </h2>
-                <dl className="space-y-2 text-sm text-slate-600">
-                  <div>
-                    <dt className="sr-only">Venue</dt>
-                    <dd>{booking.event.venue}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt>Tickets</dt>
-                    <dd>{booking.tickets}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt>Total</dt>
-                    <dd>${booking.totalPrice.toFixed(2)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt>Status</dt>
-                    <dd>{booking.status === "cancelled" ? "Cancelled" : "Confirmed"}</dd>
-                  </div>
-                </dl>
-                {canCancel && (
-                  <button
-                    className="mt-4 rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-                    disabled={cancellingId === booking._id}
-                    onClick={() => void cancelBooking(booking._id)}
-                    type="button"
-                  >
-                    {cancellingId === booking._id
-                      ? "Cancelling..."
-                      : `Cancel booking for ${booking.event.name}`}
-                  </button>
-                )}
-              </article>
-            );
-          })}
+                onCancel={(bookingId) => void cancelBooking(bookingId)}
+            />
+          ))}
         </section>
       )}
       {cancelError && (
