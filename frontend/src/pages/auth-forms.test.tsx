@@ -24,6 +24,20 @@ function renderAt(path: string) {
   );
 }
 
+function createLoginToken() {
+  const payload = btoa(
+    JSON.stringify({
+      sub: "login-user-id",
+      role: "user",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    }),
+  )
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  return `header.${payload}.signature`;
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -110,8 +124,9 @@ describe("authentication forms", () => {
   });
 
   it("stores the login JWT and redirects to events", async () => {
+    const token = createLoginToken();
     vi.spyOn(apiClient, "post").mockResolvedValue({
-      data: { token: "signed-jwt" },
+      data: { token },
     });
     renderAt("/login");
 
@@ -124,7 +139,7 @@ describe("authentication forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
-      expect(localStorage.getItem("token")).toBe("signed-jwt");
+      expect(localStorage.getItem("token")).toBe(token);
       expect(screen.getByTestId("current-path").textContent).toBe("/events");
     });
     expect(await screen.findByRole("heading", { name: "Events" })).toBeTruthy();
