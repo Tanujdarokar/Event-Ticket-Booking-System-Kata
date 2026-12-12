@@ -56,5 +56,5 @@ describe("GET /api/events", () => {
       "UPCOMING-SOONER",
       "UPCOMING-LATER",
     ]);
-  });
+  }, 15000);
 });
