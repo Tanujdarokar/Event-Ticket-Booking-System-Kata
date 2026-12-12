@@ -70,7 +70,13 @@ describe("events dashboard", () => {
 
     renderDashboard();
 
-    expect(screen.getByText("Loading events...")).toBeTruthy();
+    const loadingStatus = screen.getByRole("status", {
+      name: "Loading events",
+    });
+    expect(loadingStatus.getAttribute("aria-busy")).toBe("true");
+    expect(
+      loadingStatus.querySelector('[aria-hidden="true"]'),
+    ).not.toBeNull();
     finishRequest?.();
     await waitFor(() => {
       expect(screen.getByText("No upcoming events found.")).toBeTruthy();
