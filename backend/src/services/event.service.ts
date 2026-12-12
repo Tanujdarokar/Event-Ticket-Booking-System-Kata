@@ -76,6 +76,19 @@ function validateAndNormalizeEvent(
   };
 }
 
+async function getExistingEvent(eventId: string) {
+  if (!/^[a-f\d]{24}$/i.test(eventId)) {
+    throw new ValidationError("Invalid event id");
+  }
+
+  const event = await eventRepository.findById(eventId);
+  if (!event) {
+    throw new NotFoundError("Event not found");
+  }
+
+  return event;
+}
+
 export const eventService = {
   async listUpcoming() {
     return eventRepository.findUpcoming();
@@ -91,15 +104,7 @@ export const eventService = {
   },
 
   async update(eventId: string, input: Partial<CreateEventInput>) {
-    if (!/^[a-f\d]{24}$/i.test(eventId)) {
-      throw new ValidationError("Invalid event id");
-    }
-
-    const existingEvent = await eventRepository.findById(eventId);
-    if (!existingEvent) {
-      throw new NotFoundError("Event not found");
-    }
-
+    const existingEvent = await getExistingEvent(eventId);
     const event = validateAndNormalizeEvent(input);
 
     if (
@@ -113,14 +118,7 @@ export const eventService = {
   },
 
   async delete(eventId: string) {
-    if (!/^[a-f\d]{24}$/i.test(eventId)) {
-      throw new ValidationError("Invalid event id");
-    }
-
-    const existingEvent = await eventRepository.findById(eventId);
-    if (!existingEvent) {
-      throw new NotFoundError("Event not found");
-    }
+    await getExistingEvent(eventId);
 
     if (await bookingRepository.hasConfirmedForEvent(eventId)) {
       throw new ConflictError("Cannot delete an event with confirmed bookings");
