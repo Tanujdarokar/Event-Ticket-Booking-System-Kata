@@ -1,25 +1,43 @@
 import { AppError } from "../errors/app-error";
 import { CreateEventInput, eventRepository } from "../repositories/event.repository";
 
+const EVENT_CATEGORIES = ["concert", "conference", "sports", "theatre"] as const;
+
+function validateRequiredFields(input: Partial<CreateEventInput>): void {
+  const requiredFields: Array<keyof CreateEventInput> = [
+    "eventCode",
+    "name",
+    "venue",
+    "category",
+    "dateTime",
+    "ticketPrice",
+    "seatsAvailable",
+  ];
+
+  if (
+    requiredFields.some(
+      (field) => input[field] === undefined || input[field] === null,
+    )
+  ) {
+    throw new AppError(400, "All event fields are required");
+  }
+}
+
+function parseEventDate(value: Date | string): Date {
+  const dateTime = new Date(value);
+  if (Number.isNaN(dateTime.getTime())) {
+    throw new AppError(400, "Invalid event dateTime");
+  }
+  return dateTime;
+}
+
 export const eventService = {
   async create(input: Partial<CreateEventInput>) {
-    const requiredFields = [
-      "eventCode",
-      "name",
-      "venue",
-      "category",
-      "dateTime",
-      "ticketPrice",
-      "seatsAvailable",
-    ];
-
-    if (requiredFields.some((field) => input[field as keyof CreateEventInput] === undefined)) {
-      throw new AppError(400, "All event fields are required");
-    }
+    validateRequiredFields(input);
 
     if (
-      !["concert", "conference", "sports", "theatre"].includes(
-        String(input.category),
+      !EVENT_CATEGORIES.includes(
+        input.category as (typeof EVENT_CATEGORIES)[number],
       )
     ) {
       throw new AppError(400, "Invalid event category");
@@ -35,10 +53,7 @@ export const eventService = {
       throw new AppError(400, "Invalid ticket price or seats available");
     }
 
-    const dateTime = new Date(String(input.dateTime));
-    if (Number.isNaN(dateTime.getTime())) {
-      throw new AppError(400, "Invalid event dateTime");
-    }
+    const dateTime = parseEventDate(input.dateTime as Date);
 
     const eventCode = String(input.eventCode).trim();
     if (!eventCode) {
