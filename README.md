@@ -28,6 +28,16 @@ npm run build
 
 ### Frontend
 
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Set `VITE_API_URL` in `frontend/.env.local` to override the backend API URL.
+Run frontend tests with `npm test` and create a production build with
+`npm run build`.
+
 ## Screenshots
 
 ## Test Report
@@ -35,4 +45,5 @@ npm run build
 ## My AI Usage"
 
 - AI assisted with backend project setup, TypeScript/Jest configuration, real MongoDB test harness, and the health-check TDD cycle."
+- AI assisted with frontend Vite, React Router, Tailwind, Vitest setup, and the JWT-aware Axios client."
 "# Event-Ticket-Booking-System-Kata" 

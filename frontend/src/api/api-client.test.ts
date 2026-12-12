@@ -8,7 +8,8 @@ describe("API client", () => {
     let authorizationHeader: string | undefined;
     await apiClient.get("/health", {
       adapter: async (config) => {
-        authorizationHeader = config.headers.get("Authorization") ?? undefined;
+        const header = config.headers.get("Authorization");
+        authorizationHeader = header == null ? undefined : String(header);
         return {
           data: {},
           status: 200,
