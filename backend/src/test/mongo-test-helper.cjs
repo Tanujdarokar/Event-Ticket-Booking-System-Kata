@@ -3,7 +3,7 @@ const { MongoClient, ObjectId } = require("mongodb");
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "find-upcoming-events", "find-event-by-id", "book-event", "find-my-bookings"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "delete-event", "has-confirmed-bookings", "find-upcoming-events", "find-event-by-id", "book-event", "find-my-bookings"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -93,6 +93,16 @@ async function main() {
       return;
     }
 
+    if (action === "has-confirmed-bookings") {
+      const payload = JSON.parse(payloadJson);
+      const booking = await client.db().collection("bookings").findOne({
+        event: payload.eventId,
+        status: "confirmed",
+      });
+      process.stdout.write(JSON.stringify(Boolean(booking)));
+      return;
+    }
+
     if (action === "create-event") {
       const payload = JSON.parse(payloadJson);
       await events.insertOne({
@@ -117,6 +127,15 @@ async function main() {
         },
         { returnDocument: "after" },
       );
+      process.stdout.write(JSON.stringify(event));
+      return;
+    }
+
+    if (action === "delete-event") {
+      const payload = JSON.parse(payloadJson);
+      const event = await events.findOneAndDelete({
+        _id: new ObjectId(payload.eventId),
+      });
       process.stdout.write(JSON.stringify(event));
       return;
     }

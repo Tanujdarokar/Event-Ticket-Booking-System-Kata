@@ -107,4 +107,20 @@ export const eventRepository = {
       runValidators: true,
     }).exec();
   },
+
+  async deleteById(eventId: string) {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "delete-event", JSON.stringify({ eventId })],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.findByIdAndDelete(eventId).exec();
+  },
 };

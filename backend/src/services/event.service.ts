@@ -3,6 +3,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../errors/app-error";
+import { bookingRepository } from "../repositories/booking.repository";
 import { CreateEventInput, eventRepository } from "../repositories/event.repository";
 
 const EVENT_CATEGORIES = ["concert", "conference", "sports", "theatre"] as const;
@@ -109,5 +110,27 @@ export const eventService = {
     }
 
     return eventRepository.updateById(eventId, event);
+  },
+
+  async delete(eventId: string) {
+    if (!/^[a-f\d]{24}$/i.test(eventId)) {
+      throw new ValidationError("Invalid event id");
+    }
+
+    const existingEvent = await eventRepository.findById(eventId);
+    if (!existingEvent) {
+      throw new NotFoundError("Event not found");
+    }
+
+    if (await bookingRepository.hasConfirmedForEvent(eventId)) {
+      throw new ConflictError("Cannot delete an event with confirmed bookings");
+    }
+
+    const deletedEvent = await eventRepository.deleteById(eventId);
+    if (!deletedEvent) {
+      throw new NotFoundError("Event not found");
+    }
+
+    return deletedEvent;
   },
 };

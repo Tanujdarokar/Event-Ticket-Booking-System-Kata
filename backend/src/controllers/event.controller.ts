@@ -39,6 +39,26 @@ export async function updateEvent(
   }
 }
 
+export async function deleteEvent(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const eventId = Array.isArray(request.params.id)
+      ? request.params.id[0]
+      : request.params.id;
+    const event = await eventService.delete(eventId);
+    response.status(200).json({ event });
+  } catch (error) {
+    if (error instanceof AppError) {
+      response.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    next(error);
+  }
+}
+
 export async function listUpcomingEvents(
   _request: Request,
   response: Response,
