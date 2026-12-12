@@ -10,6 +10,21 @@ export interface BookEventInput {
 }
 
 export const bookingRepository = {
+  async findByUser(userId: string) {
+    if (process.env.NODE_ENV === "test") {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "find-my-bookings", JSON.stringify({ userId })],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+    return [];
+  },
+
   async findEventById(eventId: string) {
     if (process.env.NODE_ENV === "test") {
       const uri = process.env.TEST_MONGO_URI;

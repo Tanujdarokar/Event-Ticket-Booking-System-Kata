@@ -32,3 +32,21 @@ export async function bookEvent(
     next(error);
   }
 }
+
+export async function listMyBookings(
+  request: AuthenticatedRequest,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!request.user) {
+      response.status(401).json({ message: "Authentication required" });
+      return;
+    }
+
+    const bookings = await bookingService.listForUser(request.user.id);
+    response.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}

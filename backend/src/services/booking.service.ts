@@ -15,6 +15,10 @@ function validateTickets(tickets: number): void {
 }
 
 export const bookingService = {
+  async listForUser(userId: string) {
+    return bookingRepository.findByUser(userId);
+  },
+
   async book(eventId: string, userId: string, tickets: number) {
     const event = await bookingRepository.findEventById(eventId);
     if (!event) {

@@ -3,7 +3,7 @@ const { MongoClient, ObjectId } = require("mongodb");
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "find-upcoming-events", "find-event-by-id", "book-event"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "find-upcoming-events", "find-event-by-id", "book-event", "find-my-bookings"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -59,6 +59,37 @@ async function main() {
       const payload = JSON.parse(payloadJson);
       const event = await events.findOne({ _id: new ObjectId(payload.eventId) });
       process.stdout.write(JSON.stringify(event));
+      return;
+    }
+
+    if (action === "find-my-bookings") {
+      const payload = JSON.parse(payloadJson);
+      const bookings = await client.db().collection("bookings")
+        .find({ user: payload.userId })
+        .toArray();
+
+      const eventIds = bookings
+        .map((booking) => {
+          try {
+            return new ObjectId(booking.event);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+
+      const eventRecords = await events
+        .find({ _id: { $in: eventIds } })
+        .toArray();
+      const eventsById = new Map(
+        eventRecords.map((event) => [String(event._id), event]),
+      );
+
+      const enriched = bookings.map((booking) => ({
+        ...booking,
+        event: eventsById.get(String(booking.event)) ?? null,
+      }));
+      process.stdout.write(JSON.stringify(enriched));
       return;
     }
 
