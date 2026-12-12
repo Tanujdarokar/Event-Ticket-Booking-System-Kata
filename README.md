@@ -46,4 +46,5 @@ Run frontend tests with `npm test` and create a production build with
 
 - AI assisted with backend project setup, TypeScript/Jest configuration, real MongoDB test harness, and the health-check TDD cycle."
 - AI assisted with frontend Vite, React Router, Tailwind, Vitest setup, and the JWT-aware Axios client."
+- AI assisted with registration/login forms, client-side validation, API errors, and token-based login navigation."
 "# Event-Ticket-Booking-System-Kata" 
