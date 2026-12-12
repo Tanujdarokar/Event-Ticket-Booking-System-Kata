@@ -117,6 +117,25 @@ export const eventService = {
     return eventRepository.updateById(eventId, event);
   },
 
+  async addSeats(eventId: string, input: unknown) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new ValidationError("Seats must be a positive whole number");
+    }
+
+    const seats = (input as { seats?: unknown }).seats;
+    if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1) {
+      throw new ValidationError("Seats must be a positive whole number");
+    }
+
+    await getExistingEvent(eventId);
+    const event = await eventRepository.addSeatsById(eventId, seats);
+    if (!event) {
+      throw new NotFoundError("Event not found");
+    }
+
+    return event;
+  },
+
   async delete(eventId: string) {
     await getExistingEvent(eventId);
 

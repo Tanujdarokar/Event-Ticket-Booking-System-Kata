@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   createEvent,
   deleteEvent,
+  addEventSeats,
   listUpcomingEvents,
   updateEvent,
 } from "../controllers/event.controller";
@@ -14,6 +15,7 @@ eventRouter.post("/", authenticate, requireAdmin, createEvent);
 eventRouter.get("/", authenticate, listUpcomingEvents);
 eventRouter.put("/:id", authenticate, requireAdmin, updateEvent);
 eventRouter.delete("/:id", authenticate, requireAdmin, deleteEvent);
+eventRouter.post("/:id/add-seats", authenticate, requireAdmin, addEventSeats);
 eventRouter.post("/:id/book", authenticate, bookEvent);
 
 export default eventRouter;
