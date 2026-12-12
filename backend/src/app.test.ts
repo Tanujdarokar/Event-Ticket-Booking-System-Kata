@@ -10,4 +10,29 @@ describe("GET /api/health", () => {
       status: "ok",
     });
   });
+
+  describe("CORS", () => {
+    it("allows requests from the configured frontend origin", async () => {
+      const response = await request(app)
+        .options("/api/auth/login")
+        .set("Origin", "http://localhost:5173")
+        .set("Access-Control-Request-Method", "POST");
+
+      expect(response.status).toBe(204);
+      expect(response.headers["access-control-allow-origin"]).toBe(
+        "http://localhost:5173",
+      );
+      expect(response.headers["access-control-allow-methods"]).toContain("POST");
+    });
+
+    it("does not allow unconfigured origins", async () => {
+      const response = await request(app)
+        .options("/api/auth/login")
+        .set("Origin", "https://example.com")
+        .set("Access-Control-Request-Method", "POST");
+
+      expect(response.status).toBe(204);
+      expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+    });
+  });
 });
