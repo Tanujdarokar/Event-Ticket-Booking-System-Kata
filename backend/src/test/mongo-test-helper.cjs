@@ -1,9 +1,9 @@
-const { MongoClient } = require("mongodb");
+const { MongoClient, ObjectId } = require("mongodb");
 
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "find-upcoming-events"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "find-upcoming-events", "find-event-by-id", "book-event"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -55,6 +55,13 @@ async function main() {
       return;
     }
 
+    if (action === "find-event-by-id") {
+      const payload = JSON.parse(payloadJson);
+      const event = await events.findOne({ _id: new ObjectId(payload.eventId) });
+      process.stdout.write(JSON.stringify(event));
+      return;
+    }
+
     if (action === "create-event") {
       const payload = JSON.parse(payloadJson);
       await events.insertOne({
@@ -63,6 +70,33 @@ async function main() {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      return;
+    }
+
+    if (action === "book-event") {
+      const payload = JSON.parse(payloadJson);
+      const event = await events.findOne({ _id: new ObjectId(payload.eventId) });
+
+      if (!event) {
+        process.stdout.write(JSON.stringify({ notFound: true }));
+        return;
+      }
+
+      await events.updateOne(
+        { _id: event._id },
+        { $set: { seatsAvailable: event.seatsAvailable - payload.tickets } },
+      );
+
+      const booking = {
+        user: payload.userId,
+        event: String(event._id),
+        tickets: payload.tickets,
+        totalPrice: event.ticketPrice * payload.tickets,
+        status: "confirmed",
+        bookedAt: new Date(),
+      };
+      const result = await client.db().collection("bookings").insertOne(booking);
+      process.stdout.write(JSON.stringify({ ...booking, _id: String(result.insertedId) }));
     }
   } finally {
     await client.close();
