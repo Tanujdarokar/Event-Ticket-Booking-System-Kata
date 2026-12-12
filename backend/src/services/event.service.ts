@@ -107,22 +107,25 @@ function validateSeatAddition(input: unknown): number {
   return seats;
 }
 
-function validateNameSearch(query: unknown): string | undefined {
+function validateNameSearch(query: unknown): { name?: string } {
   if (!query || typeof query !== "object" || Array.isArray(query)) {
     throw new ValidationError("Invalid search query");
   }
 
-  const entries = Object.entries(query);
-  if (
-    entries.some(
-      ([key, value]) => key !== "name" || typeof value !== "string",
-    )
-  ) {
+  if (Object.keys(query).some((key) => key !== "name")) {
     throw new ValidationError("Invalid search query");
   }
 
-  const name = (query as { name?: string }).name?.trim();
-  return name || undefined;
+  if (!("name" in query)) {
+    return {};
+  }
+
+  const name = query.name;
+  if (typeof name !== "string") {
+    throw new ValidationError("Invalid search query");
+  }
+
+  return { name: name.trim() || undefined };
 }
 
 export const eventService = {
@@ -131,7 +134,7 @@ export const eventService = {
   },
 
   async search(query: unknown) {
-    const name = validateNameSearch(query);
+    const { name } = validateNameSearch(query);
     return name
       ? eventRepository.findUpcomingByName(name)
       : eventRepository.findUpcoming();
