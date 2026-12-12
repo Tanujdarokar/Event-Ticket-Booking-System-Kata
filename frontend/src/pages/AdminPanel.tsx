@@ -1,33 +1,12 @@
 import { useEffect, useState } from "react";
 import apiClient from "../api/api-client";
+import { getApiErrorMessage } from "../api/get-api-error-message";
 import Toast from "../components/Toast";
 import type { EventSummary } from "../types/event";
 import EventForm from "./EventForm";
 import type { EventFormValues } from "./EventForm";
 import EventSeatsForm from "./EventSeatsForm";
 import { toEventFormValues, toEventPayload } from "./event-form-mappers";
-
-function getErrorMessage(error: unknown): string {
-  if (typeof error === "object" && error !== null && "response" in error) {
-    const response = error.response;
-    if (
-      typeof response === "object" &&
-      response !== null &&
-      "data" in response
-    ) {
-      const data = response.data;
-      if (
-        typeof data === "object" &&
-        data !== null &&
-        "message" in data &&
-        typeof data.message === "string"
-      ) {
-        return data.message;
-      }
-    }
-  }
-  return "The request could not be completed. Please try again.";
-}
 
 function AdminPanel() {
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -66,7 +45,12 @@ function AdminPanel() {
       setEvents((current) => [response.data.event, ...current]);
       setFeedback("Event created.");
     } catch (requestError) {
-      setError(getErrorMessage(requestError));
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "The request could not be completed. Please try again.",
+        ),
+      );
     }
   }
 
@@ -91,7 +75,12 @@ function AdminPanel() {
       setEditingEvent(null);
       setFeedback("Event updated.");
     } catch (requestError) {
-      setError(getErrorMessage(requestError));
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "The request could not be completed. Please try again.",
+        ),
+      );
     }
   }
 
@@ -103,7 +92,12 @@ function AdminPanel() {
       setEvents((current) => current.filter((event) => event._id !== eventId));
       setFeedback("Event deleted.");
     } catch (requestError) {
-      setError(getErrorMessage(requestError));
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "The request could not be completed. Please try again.",
+        ),
+      );
     }
   }
 
@@ -121,7 +115,12 @@ function AdminPanel() {
       );
       setFeedback("Seats added.");
     } catch (requestError) {
-      setError(getErrorMessage(requestError));
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "The request could not be completed. Please try again.",
+        ),
+      );
     }
   }
 

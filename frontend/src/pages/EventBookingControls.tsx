@@ -1,5 +1,6 @@
 import { useState } from "react";
 import apiClient from "../api/api-client";
+import { getApiErrorMessage } from "../api/get-api-error-message";
 import Toast from "../components/Toast";
 
 type BookingState =
@@ -12,29 +13,6 @@ interface EventBookingControlsProps {
   eventName: string;
   dateTime: string;
   seatsAvailable: number;
-}
-
-function getBookingErrorMessage(error: unknown): string {
-  if (typeof error === "object" && error !== null && "response" in error) {
-    const response = error.response;
-    if (
-      typeof response === "object" &&
-      response !== null &&
-      "data" in response
-    ) {
-      const data = response.data;
-      if (
-        typeof data === "object" &&
-        data !== null &&
-        "message" in data &&
-        typeof data.message === "string"
-      ) {
-        return data.message;
-      }
-    }
-  }
-
-  return "Unable to book tickets. Please try again.";
 }
 
 function EventBookingControls({
@@ -61,7 +39,10 @@ function EventBookingControls({
     } catch (error) {
       setBookingState({
         status: "error",
-        message: getBookingErrorMessage(error),
+        message: getApiErrorMessage(
+          error,
+          "Unable to book tickets. Please try again.",
+        ),
       });
     }
   }
