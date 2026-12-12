@@ -107,9 +107,34 @@ function validateSeatAddition(input: unknown): number {
   return seats;
 }
 
+function validateNameSearch(query: unknown): string | undefined {
+  if (!query || typeof query !== "object" || Array.isArray(query)) {
+    throw new ValidationError("Invalid search query");
+  }
+
+  const entries = Object.entries(query);
+  if (
+    entries.some(
+      ([key, value]) => key !== "name" || typeof value !== "string",
+    )
+  ) {
+    throw new ValidationError("Invalid search query");
+  }
+
+  const name = (query as { name?: string }).name?.trim();
+  return name || undefined;
+}
+
 export const eventService = {
   async listUpcoming() {
     return eventRepository.findUpcoming();
+  },
+
+  async search(query: unknown) {
+    const name = validateNameSearch(query);
+    return name
+      ? eventRepository.findUpcomingByName(name)
+      : eventRepository.findUpcoming();
   },
 
   async create(input: Partial<CreateEventInput>) {

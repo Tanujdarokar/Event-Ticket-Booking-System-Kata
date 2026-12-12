@@ -16,6 +16,10 @@ function useTestMongo(): boolean {
   return process.env.NODE_ENV === "test";
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export const eventRepository = {
   async findUpcoming() {
     if (useTestMongo()) {
@@ -34,6 +38,33 @@ export const eventRepository = {
     return EventModel.find({ dateTime: { $gte: now } }, null, {
       sort: { dateTime: 1 },
     }).exec();
+  },
+
+  async findUpcomingByName(name: string) {
+    const escapedName = escapeRegex(name);
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [
+          helper,
+          uri,
+          "search-upcoming-events-by-name",
+          JSON.stringify({ name: escapedName }),
+        ],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.find({
+      dateTime: { $gte: new Date() },
+      name: { $regex: escapedName, $options: "i" },
+    })
+      .sort({ dateTime: 1 })
+      .exec();
   },
 
   async findByEventCode(eventCode: string) {

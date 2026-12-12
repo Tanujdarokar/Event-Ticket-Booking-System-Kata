@@ -91,3 +91,20 @@ export async function listUpcomingEvents(
     next(error);
   }
 }
+
+export async function searchEvents(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const events = await eventService.search(request.query);
+    response.status(200).json({ events });
+  } catch (error) {
+    if (error instanceof AppError) {
+      response.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    next(error);
+  }
+}
