@@ -64,8 +64,8 @@ describe("event booking card", () => {
       </>,
     );
 
-    const categoryBadge = screen.getByText("Concert");
-    expect(categoryBadge.className).toContain("rounded-full");
+    const categoryBadges = screen.getAllByText("Concert");
+    expect(categoryBadges[0].className).toContain("rounded-full");
     expect(screen.getByText("Sold out")).toBeTruthy();
     expect(screen.getByText("Started")).toBeTruthy();
   });

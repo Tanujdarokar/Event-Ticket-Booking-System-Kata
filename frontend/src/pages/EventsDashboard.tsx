@@ -52,6 +52,23 @@ function EventsDashboard() {
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <h1 className="mb-6 text-3xl font-semibold text-slate-900">Events</h1>
+      <section
+        aria-labelledby="events-hero-title"
+        className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-6 py-10 text-white shadow-lg sm:px-10 sm:py-12"
+      >
+        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-indigo-100">
+          Your next great night out
+        </p>
+        <h2
+          className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl"
+          id="events-hero-title"
+        >
+          Find your next unforgettable event
+        </h2>
+        <p className="mt-4 max-w-xl text-base text-indigo-100 sm:text-lg">
+          Explore concerts, conferences, sports, and theatre.
+        </p>
+      </section>
       <EventFilterPanel
         filters={filters}
         onChange={updateFilter}

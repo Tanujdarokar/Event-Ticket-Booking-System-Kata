@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import AppNavigation from "./components/AppNavigation";
 import EventsDashboard from "./pages/EventsDashboard";
 import LoginPage from "./pages/LoginPage";
 import MyBookings from "./pages/MyBookings";
@@ -10,6 +11,7 @@ import AdminPanel from "./pages/AdminPanel";
 function App() {
   return (
     <AuthProvider>
+      <AppNavigation />
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/register" element={<RegisterPage />} />

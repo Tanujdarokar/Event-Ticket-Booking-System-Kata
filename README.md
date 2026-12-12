@@ -54,4 +54,5 @@ Run frontend tests with `npm test` and create a production build with
 - AI assisted with the protected My Bookings page, conditional cancellation, and client-side status updates."
 - AI assisted with admin event creation, editing, deletion, add-seats controls, and duplicate-code error feedback."
 - AI assisted with accessible skeleton loading, responsive toast notifications, and live-region feedback."
+- AI assisted with the dark responsive navigation, event discovery hero, category badges, and availability ribbons."
 "# Event-Ticket-Booking-System-Kata" 

@@ -40,7 +40,7 @@ describe("app navigation", () => {
     const nav = await screen.findByRole("navigation", {
       name: "Main navigation",
     });
-    expect(nav.className).toContain("bg-slate-950");
+    expect(nav.parentElement?.className).toContain("bg-slate-950");
     expect(within(nav).getByRole("link", { name: "Events" }).getAttribute("href"))
       .toBe("/events");
     expect(
