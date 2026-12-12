@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import EventsDashboard from "./pages/EventsDashboard";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -12,14 +13,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
-          <Route
-            path="/events"
-            element={
-              <main className="p-8">
-                <h1 className="text-3xl font-semibold">Events</h1>
-              </main>
-            }
-          />
+          <Route path="/events" element={<EventsDashboard />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>
           <Route
