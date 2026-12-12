@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient from "../api/api-client";
+import Toast from "../components/Toast";
 import BookingCard from "./BookingCard";
 import type { BookingSummary } from "../types/booking";
 
@@ -12,6 +13,7 @@ function MyBookings() {
   const [state, setState] = useState<BookingsState>({ status: "loading" });
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelSuccess, setCancelSuccess] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -38,6 +40,7 @@ function MyBookings() {
   async function cancelBooking(bookingId: string) {
     setCancellingId(bookingId);
     setCancelError(null);
+    setCancelSuccess(false);
     try {
       await apiClient.post(`/bookings/${bookingId}/cancel`);
       setState((current) => {
@@ -51,6 +54,7 @@ function MyBookings() {
           ),
         };
       });
+      setCancelSuccess(true);
     } catch {
       setCancelError("Unable to cancel booking. Please try again.");
     } finally {
@@ -90,10 +94,19 @@ function MyBookings() {
           ))}
         </section>
       )}
+      {cancelSuccess && (
+        <Toast
+          message="Booking cancelled."
+          onDismiss={() => setCancelSuccess(false)}
+          tone="success"
+        />
+      )}
       {cancelError && (
-        <p className="mt-4 text-red-700" role="alert">
-          {cancelError}
-        </p>
+        <Toast
+          message={cancelError}
+          onDismiss={() => setCancelError(null)}
+          tone="error"
+        />
       )}
     </main>
   );

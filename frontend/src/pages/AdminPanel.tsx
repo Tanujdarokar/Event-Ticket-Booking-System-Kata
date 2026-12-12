@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient from "../api/api-client";
+import Toast from "../components/Toast";
 import type { EventSummary } from "../types/event";
 import EventForm from "./EventForm";
 import type { EventFormValues } from "./EventForm";
@@ -128,14 +129,14 @@ function AdminPanel() {
     <main className="mx-auto min-h-screen max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-semibold text-slate-900">Admin panel</h1>
       {error && (
-        <p className="text-red-700" role="alert">
-          {error}
-        </p>
+        <Toast message={error} onDismiss={() => setError(null)} tone="error" />
       )}
       {feedback && (
-        <p className="text-green-700" role="status">
-          {feedback}
-        </p>
+        <Toast
+          message={feedback}
+          onDismiss={() => setFeedback(null)}
+          tone="success"
+        />
       )}
       <EventForm
         key="create-event"

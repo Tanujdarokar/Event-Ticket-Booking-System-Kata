@@ -73,10 +73,9 @@ describe("event booking card", () => {
         tickets: 3,
       });
     });
-    const toast = await screen.findByRole("status", {
-      name: "Booking confirmed.",
-    });
-    expect(toast.getAttribute("aria-live")).toBe("polite");
+    const toastMessage = await screen.findByText("Booking confirmed.");
+    expect(toastMessage.parentElement?.getAttribute("role")).toBe("status");
+    expect(toastMessage.parentElement?.getAttribute("aria-live")).toBe("polite");
   });
 
   it("shows a clear error when booking fails", async () => {

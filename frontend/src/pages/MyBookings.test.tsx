@@ -133,10 +133,9 @@ describe("my bookings page", () => {
       expect(post).toHaveBeenCalledWith("/bookings/booking-1/cancel");
     });
     expect(await screen.findByText("Cancelled")).toBeTruthy();
-    const toast = await screen.findByRole("status", {
-      name: "Booking cancelled.",
-    });
-    expect(toast.getAttribute("aria-live")).toBe("polite");
+    const toastMessage = await screen.findByText("Booking cancelled.");
+    expect(toastMessage.parentElement?.getAttribute("role")).toBe("status");
+    expect(toastMessage.parentElement?.getAttribute("aria-live")).toBe("polite");
     expect(
       screen.queryByRole("button", {
         name: "Cancel booking for Evening Concert",

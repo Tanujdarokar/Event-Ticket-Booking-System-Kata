@@ -1,5 +1,6 @@
 import { useState } from "react";
 import apiClient from "../api/api-client";
+import Toast from "../components/Toast";
 
 type BookingState =
   | { status: "idle" | "submitting" }
@@ -103,15 +104,17 @@ function EventBookingControls({
           ? "Booking..."
           : `Book tickets for ${eventName}`}
       </button>
-      {bookingState.status === "success" && (
-        <p className="text-sm text-green-700" role="status">
-          Booking confirmed.
-        </p>
-      )}
-      {bookingState.status === "error" && (
-        <p className="text-sm text-red-700" role="alert">
-          {bookingState.message}
-        </p>
+      {(bookingState.status === "success" ||
+        bookingState.status === "error") && (
+        <Toast
+          message={
+            bookingState.status === "success"
+              ? "Booking confirmed."
+              : bookingState.message
+          }
+          onDismiss={() => setBookingState({ status: "idle" })}
+          tone={bookingState.status === "success" ? "success" : "error"}
+        />
       )}
     </div>
   );

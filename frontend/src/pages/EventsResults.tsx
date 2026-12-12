@@ -9,9 +9,30 @@ export type EventsState =
 function EventsResults({ state }: { state: EventsState }) {
   if (state.status === "loading") {
     return (
-      <p className="text-slate-600" role="status">
-        Loading events...
-      </p>
+      <div
+        aria-busy="true"
+        aria-label="Loading events"
+        className="space-y-4"
+        role="status"
+      >
+        <span className="sr-only">Loading events</span>
+        <div
+          aria-hidden="true"
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {[0, 1, 2].map((skeleton) => (
+            <div
+              className="animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+              key={skeleton}
+            >
+              <div className="mb-4 h-4 w-1/4 rounded bg-slate-200" />
+              <div className="mb-5 h-6 w-3/4 rounded bg-slate-200" />
+              <div className="mb-3 h-4 w-full rounded bg-slate-100" />
+              <div className="h-4 w-2/3 rounded bg-slate-100" />
+            </div>
+          ))}
+        </div>
+      </div>
     );
   }
 
