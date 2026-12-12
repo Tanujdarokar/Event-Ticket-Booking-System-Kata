@@ -17,6 +17,24 @@ function useTestMongo(): boolean {
 }
 
 export const eventRepository = {
+  async findUpcoming() {
+    if (useTestMongo()) {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "find-upcoming-events"],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return EventModel.find({ dateTime: { $gte: new Date() } })
+      .sort({ dateTime: 1 })
+      .exec();
+  },
+
   async findByEventCode(eventCode: string) {
     if (useTestMongo()) {
       const uri = process.env.TEST_MONGO_URI;

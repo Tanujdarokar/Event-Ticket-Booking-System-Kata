@@ -3,7 +3,7 @@ const { MongoClient } = require("mongodb");
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "find-upcoming-events"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -38,6 +38,15 @@ async function main() {
     }
 
     const events = client.db().collection("events");
+
+    if (action === "find-upcoming-events") {
+      const upcomingEvents = await events
+        .find({ dateTime: { $gte: new Date() } })
+        .sort({ dateTime: 1 })
+        .toArray();
+      process.stdout.write(JSON.stringify(upcomingEvents));
+      return;
+    }
 
     if (action === "find-event") {
       const payload = JSON.parse(payloadJson);

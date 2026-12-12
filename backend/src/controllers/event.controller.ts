@@ -18,3 +18,16 @@ export async function createEvent(
     next(error);
   }
 }
+
+export async function listUpcomingEvents(
+  _request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const events = await eventService.listUpcoming();
+    response.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+}

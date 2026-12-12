@@ -32,6 +32,10 @@ function parseEventDate(value: Date | string): Date {
 }
 
 export const eventService = {
+  async listUpcoming() {
+    return eventRepository.findUpcoming();
+  },
+
   async create(input: Partial<CreateEventInput>) {
     validateRequiredFields(input);
 
