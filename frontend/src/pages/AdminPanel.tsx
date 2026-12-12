@@ -4,6 +4,7 @@ import type { EventSummary } from "../types/event";
 import EventForm from "./EventForm";
 import type { EventFormValues } from "./EventForm";
 import EventSeatsForm from "./EventSeatsForm";
+import { toEventFormValues, toEventPayload } from "./event-form-mappers";
 
 function getErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
@@ -25,37 +26,6 @@ function getErrorMessage(error: unknown): string {
     }
   }
   return "The request could not be completed. Please try again.";
-}
-
-function toFormValues(event: EventSummary): EventFormValues {
-  const date = new Date(event.dateTime);
-  const localDateTime = new Date(
-    date.getTime() - date.getTimezoneOffset() * 60000,
-  )
-    .toISOString()
-    .slice(0, 16);
-
-  return {
-    eventCode: event.eventCode,
-    name: event.name,
-    venue: event.venue,
-    category: event.category,
-    dateTime: localDateTime,
-    ticketPrice: String(event.ticketPrice),
-    seatsAvailable: String(event.seatsAvailable),
-  };
-}
-
-function toEventPayload(values: EventFormValues) {
-  return {
-    eventCode: values.eventCode.trim(),
-    name: values.name.trim(),
-    venue: values.venue.trim(),
-    category: values.category,
-    dateTime: values.dateTime,
-    ticketPrice: Number(values.ticketPrice),
-    seatsAvailable: Number(values.seatsAvailable),
-  };
 }
 
 function AdminPanel() {
@@ -176,7 +146,7 @@ function AdminPanel() {
       {editingEvent && (
         <EventForm
           key={`edit-${editingEvent._id}`}
-          initialValues={toFormValues(editingEvent)}
+          initialValues={toEventFormValues(editingEvent)}
           mode="edit"
           onCancel={() => setEditingEvent(null)}
           onSubmit={updateEvent}
