@@ -48,6 +48,28 @@ describe("event booking card", () => {
     ).toBe(true);
   });
 
+  it("shows a category badge and availability ribbons", () => {
+    render(
+      <>
+        <EventCard
+          event={makeEvent({ _id: "sold-out", seatsAvailable: 0 })}
+        />
+        <EventCard
+          event={makeEvent({
+            _id: "started",
+            name: "Earlier Event",
+            dateTime: "2020-01-01T10:00:00.000Z",
+          })}
+        />
+      </>,
+    );
+
+    const categoryBadge = screen.getByText("Concert");
+    expect(categoryBadge.className).toContain("rounded-full");
+    expect(screen.getByText("Sold out")).toBeTruthy();
+    expect(screen.getByText("Started")).toBeTruthy();
+  });
+
   it("limits the quantity to available seats and sends the selected count", async () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({
       data: { booking: { tickets: 3 } },

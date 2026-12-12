@@ -59,6 +59,23 @@ afterEach(() => {
 });
 
 describe("events dashboard", () => {
+  it("shows the event discovery hero", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: { events: [] },
+    } as never);
+
+    renderDashboard();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Find your next unforgettable event",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Explore concerts, conferences, sports, and theatre."),
+    ).toBeTruthy();
+  });
+
   it("shows a loading state while events are being fetched", async () => {
     let finishRequest: (() => void) | undefined;
     const pendingRequest = new Promise((resolve) => {
