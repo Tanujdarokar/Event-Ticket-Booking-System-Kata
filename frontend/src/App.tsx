@@ -3,6 +3,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import EventsDashboard from "./pages/EventsDashboard";
 import LoginPage from "./pages/LoginPage";
+import MyBookings from "./pages/MyBookings";
 import RegisterPage from "./pages/RegisterPage";
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/events" element={<EventsDashboard />} />
+          <Route path="/bookings" element={<MyBookings />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>
           <Route
