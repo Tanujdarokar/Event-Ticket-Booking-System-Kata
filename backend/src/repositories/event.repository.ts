@@ -30,9 +30,10 @@ export const eventRepository = {
       return JSON.parse(output);
     }
 
-    return EventModel.find({ dateTime: { $gte: new Date() } })
-      .sort({ dateTime: 1 })
-      .exec();
+    const now = new Date();
+    return EventModel.find({ dateTime: { $gte: now } }, null, {
+      sort: { dateTime: 1 },
+    }).exec();
   },
 
   async findByEventCode(eventCode: string) {
