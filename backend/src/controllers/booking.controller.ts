@@ -62,3 +62,28 @@ export async function listMyBookings(
     next(error);
   }
 }
+
+export async function cancelBooking(
+  request: AuthenticatedRequest,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const callerId = getCallerId(request, next);
+    if (!callerId) {
+      return;
+    }
+
+    const bookingId = Array.isArray(request.params.id)
+      ? request.params.id[0]
+      : request.params.id;
+    const booking = await bookingService.cancel(bookingId, callerId);
+    response.status(200).json({ booking });
+  } catch (error) {
+    if (error instanceof AppError) {
+      response.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    next(error);
+  }
+}

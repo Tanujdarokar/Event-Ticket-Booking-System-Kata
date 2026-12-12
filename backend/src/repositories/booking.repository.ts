@@ -46,6 +46,22 @@ export const bookingRepository = {
     return [];
   },
 
+  async findById(bookingId: string) {
+    if (process.env.NODE_ENV === "test") {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [helper, uri, "find-booking-by-id", JSON.stringify({ bookingId })],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    return BookingModel.findById(bookingId).exec();
+  },
+
   async findEventById(eventId: string) {
     if (process.env.NODE_ENV === "test") {
       const uri = process.env.TEST_MONGO_URI;
@@ -100,5 +116,45 @@ export const bookingRepository = {
       status: "confirmed",
       bookedAt: new Date(),
     });
+  },
+
+  async cancelConfirmed(bookingId: string, userId: string) {
+    if (process.env.NODE_ENV === "test") {
+      const uri = process.env.TEST_MONGO_URI;
+      if (!uri) throw new Error("TEST_MONGO_URI must be set");
+      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
+      const output = execFileSync(
+        process.execPath,
+        [
+          helper,
+          uri,
+          "cancel-booking",
+          JSON.stringify({ bookingId, userId }),
+        ],
+        { encoding: "utf8" },
+      );
+      return JSON.parse(output);
+    }
+
+    const booking = await BookingModel.findOneAndUpdate(
+      { _id: bookingId, user: userId, status: "confirmed" },
+      { $set: { status: "cancelled" } },
+      { new: true },
+    ).exec();
+
+    if (!booking) {
+      return null;
+    }
+
+    const seatReturn = await EventModel.updateOne(
+      { _id: booking.event },
+      { $inc: { seatsAvailable: booking.tickets } },
+    ).exec();
+
+    if (seatReturn.matchedCount !== 1) {
+      throw new Error("Failed to return seats for the cancelled booking");
+    }
+
+    return booking;
   },
 };

@@ -3,7 +3,7 @@ const { MongoClient, ObjectId } = require("mongodb");
 async function main() {
   const [uri, action, payloadJson] = process.argv.slice(2);
 
-  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "delete-event", "add-event-seats", "has-confirmed-bookings", "find-upcoming-events", "find-event-by-id", "book-event", "find-my-bookings"].includes(action)) {
+  if (!uri || !["ping", "drop", "find", "create", "find-event", "create-event", "update-event", "delete-event", "add-event-seats", "has-confirmed-bookings", "find-upcoming-events", "find-event-by-id", "find-booking-by-id", "cancel-booking", "book-event", "find-my-bookings"].includes(action)) {
     throw new Error("Expected a MongoDB URI and a valid action");
   }
 
@@ -93,6 +93,15 @@ async function main() {
       return;
     }
 
+    if (action === "find-booking-by-id") {
+      const payload = JSON.parse(payloadJson);
+      const booking = await client.db().collection("bookings").findOne({
+        _id: new ObjectId(payload.bookingId),
+      });
+      process.stdout.write(JSON.stringify(booking));
+      return;
+    }
+
     if (action === "has-confirmed-bookings") {
       const payload = JSON.parse(payloadJson);
       const booking = await client.db().collection("bookings").findOne({
@@ -148,6 +157,39 @@ async function main() {
         { returnDocument: "after" },
       );
       process.stdout.write(JSON.stringify(event));
+      return;
+    }
+
+    if (action === "cancel-booking") {
+      const payload = JSON.parse(payloadJson);
+      const bookings = client.db().collection("bookings");
+      const booking = await bookings.findOneAndUpdate(
+        {
+          _id: new ObjectId(payload.bookingId),
+          user: payload.userId,
+          status: "confirmed",
+        },
+        { $set: { status: "cancelled", updatedAt: new Date() } },
+        { returnDocument: "after" },
+      );
+
+      if (!booking) {
+        process.stdout.write("null");
+        return;
+      }
+
+      const seatReturn = await events.updateOne(
+        { _id: new ObjectId(booking.event) },
+        {
+          $inc: { seatsAvailable: booking.tickets },
+          $set: { updatedAt: new Date() },
+        },
+      );
+      if (seatReturn.matchedCount !== 1) {
+        throw new Error("Failed to return seats for the cancelled booking");
+      }
+
+      process.stdout.write(JSON.stringify(booking));
       return;
     }
 
