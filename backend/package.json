@@ -6,6 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
+    "create-admin": "tsx src/scripts/create-admin.ts",
+    "seed": "tsx src/scripts/seed.ts",
     "test": "jest --runInBand"
   },
   "dependencies": {

@@ -60,6 +60,21 @@ Edit `backend/.env` to set a private `JWT_SECRET` and the application
 `TEST_MONGO_URI` pointed at the separate test database. The test runner reads
 `backend/.env.test`.
 
+To create or promote an administrator, set credentials only in your local
+PowerShell session and run the provisioning command from `backend`:
+
+```powershell
+$env:ADMIN_NAME = "Project Admin"
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "choose-a-private-password"
+npm run create-admin
+Remove-Item Env:ADMIN_NAME, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+```
+
+The command creates the account or promotes the matching account in the
+application database, replacing its password with the supplied password.
+Sign in again after provisioning so the session receives an admin token.
+
 Start the API on port 3000:
 
 ```powershell
@@ -73,6 +88,30 @@ Set-Location .\backend
 npx jest --coverage
 npm run build
 ```
+
+### Manual testing
+
+From `backend`, run the seed script against the development database configured
+by `MONGO_URI` in `.env`:
+
+```powershell
+npm run seed
+```
+
+The script refuses to run when `NODE_ENV=production`. It creates or updates
+the demo accounts and inserts six demo events only when their `eventCode` is
+not already present; existing event records and bookings are left intact.
+Override the admin email or password with `SEED_ADMIN_EMAIL` and
+`SEED_ADMIN_PASSWORD` in `backend/.env` if needed.
+
+**Development-only demo credentials:**
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@example.com` | `Admin@12345` |
+| Regular user | `user@example.com` | `User@12345` |
+
+Change these credentials before using any non-development environment.
 
 ### Frontend
 
