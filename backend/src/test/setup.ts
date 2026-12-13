@@ -1,23 +1,22 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
+import {
+  connectTestDatabase,
+  disconnectTestDatabase,
+  getTestDatabase,
+} from "./test-database";
 
 const testMongoUri = process.env.TEST_MONGO_URI;
-const helperPath = path.resolve(__dirname, "mongo-test-helper.cjs");
 
-function runMongoHelper(action: "ping" | "drop"): void {
+beforeAll(async () => {
   if (!testMongoUri) {
     throw new Error("TEST_MONGO_URI must be set to run tests");
   }
-
-  execFileSync(process.execPath, [helperPath, testMongoUri, action], {
-    stdio: "inherit",
-  });
-}
-
-beforeAll(() => {
-  runMongoHelper("ping");
+  await connectTestDatabase(testMongoUri);
 });
 
-beforeEach(() => {
-  runMongoHelper("drop");
+beforeEach(async () => {
+  await getTestDatabase().dropDatabase();
+});
+
+afterAll(async () => {
+  await disconnectTestDatabase();
 });

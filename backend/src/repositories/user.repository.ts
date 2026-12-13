@@ -1,6 +1,5 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 import { UserModel } from "../models/user.model";
+import { getTestDatabase } from "../test/test-database";
 
 export interface RegisterUserInput {
   name: string;
@@ -11,19 +10,7 @@ export interface RegisterUserInput {
 export const userRepository = {
   async findByEmail(email: string) {
     if (process.env.NODE_ENV === "test") {
-      const testMongoUri = process.env.TEST_MONGO_URI;
-      if (!testMongoUri) {
-        throw new Error("TEST_MONGO_URI must be set to run tests");
-      }
-
-      const helperPath = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [helperPath, testMongoUri, "find", JSON.stringify({ email })],
-        { encoding: "utf8" },
-      );
-
-      return JSON.parse(output);
+      return getTestDatabase().collection("users").findOne({ email });
     }
 
     return UserModel.findOne({ email }).exec();
@@ -31,35 +18,17 @@ export const userRepository = {
 
   async create(input: RegisterUserInput) {
     if (process.env.NODE_ENV === "test") {
-      const testMongoUri = process.env.TEST_MONGO_URI;
-      if (!testMongoUri) {
-        throw new Error("TEST_MONGO_URI must be set to run tests");
-      }
-
-      const helperPath = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      execFileSync(
-        process.execPath,
-        [
-          helperPath,
-          testMongoUri,
-          "create",
-          JSON.stringify({
-            ...input,
-            role: "user",
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          }),
-        ],
-        { stdio: "inherit" },
-      );
-
-      const created = await userRepository.findByEmail(input.email);
-      return {
-        _id: created._id,
-        name: created.name,
-        email: created.email,
-        role: created.role,
-      } as never;
+      const now = new Date();
+      const user = {
+        ...input,
+        role: "user",
+        createdAt: now,
+        updatedAt: now,
+      };
+      const result = await getTestDatabase()
+        .collection("users")
+        .insertOne(user);
+      return { ...user, _id: result.insertedId };
     }
 
     return UserModel.create(input);

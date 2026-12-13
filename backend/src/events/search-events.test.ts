@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../app";
+import { getTestDatabase } from "../test/test-database";
 
 const adminToken = jwt.sign(
   { sub: "event-search-admin", role: "admin" },
@@ -10,46 +11,55 @@ const adminToken = jwt.sign(
 
 const eventTemplate = {
   venue: "Search Test Hall",
-  category: "concert",
+  category: "concert" as const,
   dateTime: "2099-06-20T18:30:00.000Z",
   ticketPrice: 100,
   seatsAvailable: 10,
 };
 
-async function createEvent(
-  eventCode: string,
-  name: string,
-  dateTime = eventTemplate.dateTime,
-  venue = eventTemplate.venue,
-  category = eventTemplate.category,
-) {
-  const response = await request(app)
-    .post("/api/events")
-    .set("Authorization", `Bearer ${adminToken}`)
-    .send({ ...eventTemplate, eventCode, name, dateTime, venue, category });
+type SearchTestEvent = {
+  eventCode: string;
+  name: string;
+  dateTime?: string;
+  venue?: string;
+  category?: "concert" | "conference" | "sports" | "theatre";
+};
 
-  expect(response.status).toBe(201);
-  return response.body.event;
+async function createEvents(events: SearchTestEvent[]) {
+  const now = new Date();
+  await getTestDatabase()
+    .collection("events")
+    .insertMany(
+      events.map((event) => ({
+        ...eventTemplate,
+        ...event,
+        dateTime: new Date(event.dateTime ?? eventTemplate.dateTime),
+        createdAt: now,
+        updatedAt: now,
+      })),
+    );
 }
 
 describe("GET /api/events/search: name filter", () => {
   it("matches partial names case-insensitively, excludes past events, and sorts by date", async () => {
-    await createEvent(
-      "SEARCH-NAME-LATER",
-      "Crimson Lights Concert",
-      "2099-06-20T18:30:00.000Z",
-    );
-    await createEvent(
-      "SEARCH-NAME-SOONER",
-      "The Crimson Night",
-      "2099-06-15T18:30:00.000Z",
-    );
-    await createEvent(
-      "SEARCH-NAME-PAST",
-      "Crimson Memories",
-      "2020-01-01T18:30:00.000Z",
-    );
-    await createEvent("SEARCH-NAME-OTHER", "Azure Skies");
+    await createEvents([
+      {
+        eventCode: "SEARCH-NAME-LATER",
+        name: "Crimson Lights Concert",
+        dateTime: "2099-06-20T18:30:00.000Z",
+      },
+      {
+        eventCode: "SEARCH-NAME-SOONER",
+        name: "The Crimson Night",
+        dateTime: "2099-06-15T18:30:00.000Z",
+      },
+      {
+        eventCode: "SEARCH-NAME-PAST",
+        name: "Crimson Memories",
+        dateTime: "2020-01-01T18:30:00.000Z",
+      },
+      { eventCode: "SEARCH-NAME-OTHER", name: "Azure Skies" },
+    ]);
 
     const response = await request(app)
       .get("/api/events/search")
@@ -62,11 +72,13 @@ describe("GET /api/events/search: name filter", () => {
   });
 
   it("treats regex metacharacters in a name as literal search text", async () => {
-    await createEvent(
-      "SEARCH-NAME-METACHAR",
-      "The .* Magic (Show)",
-    );
-    await createEvent("SEARCH-NAME-OTHER-METACHAR", "The Amazing Magic Show");
+    await createEvents([
+      { eventCode: "SEARCH-NAME-METACHAR", name: "The .* Magic (Show)" },
+      {
+        eventCode: "SEARCH-NAME-OTHER-METACHAR",
+        name: "The Amazing Magic Show",
+      },
+    ]);
 
     const wildcardText = await request(app)
       .get("/api/events/search")
@@ -104,30 +116,32 @@ describe("GET /api/events/search: name filter", () => {
 
 describe("GET /api/events/search: venue filter", () => {
   it("matches partial venues case-insensitively, excludes past events, and sorts by date", async () => {
-    await createEvent(
-      "SEARCH-VENUE-LATER",
-      "Later Event",
-      "2099-06-20T18:30:00.000Z",
-      "Grand Stage Hall",
-    );
-    await createEvent(
-      "SEARCH-VENUE-SOONER",
-      "Sooner Event",
-      "2099-06-15T18:30:00.000Z",
-      "The GRAND Arena",
-    );
-    await createEvent(
-      "SEARCH-VENUE-PAST",
-      "Past Event",
-      "2020-01-01T18:30:00.000Z",
-      "Grand Old Hall",
-    );
-    await createEvent(
-      "SEARCH-VENUE-OTHER",
-      "Other Venue Event",
-      eventTemplate.dateTime,
-      "Azure Theatre",
-    );
+    await createEvents([
+      {
+        eventCode: "SEARCH-VENUE-LATER",
+        name: "Later Event",
+        dateTime: "2099-06-20T18:30:00.000Z",
+        venue: "Grand Stage Hall",
+      },
+      {
+        eventCode: "SEARCH-VENUE-SOONER",
+        name: "Sooner Event",
+        dateTime: "2099-06-15T18:30:00.000Z",
+        venue: "The GRAND Arena",
+      },
+      {
+        eventCode: "SEARCH-VENUE-PAST",
+        name: "Past Event",
+        dateTime: "2020-01-01T18:30:00.000Z",
+        venue: "Grand Old Hall",
+      },
+      {
+        eventCode: "SEARCH-VENUE-OTHER",
+        name: "Other Venue Event",
+        dateTime: eventTemplate.dateTime,
+        venue: "Azure Theatre",
+      },
+    ]);
 
     const response = await request(app)
       .get("/api/events/search")
@@ -140,18 +154,18 @@ describe("GET /api/events/search: venue filter", () => {
   });
 
   it("treats regex metacharacters in a venue as literal search text", async () => {
-    await createEvent(
-      "SEARCH-VENUE-METACHAR",
-      "Literal Venue Event",
-      eventTemplate.dateTime,
-      "The .* (Opera) Hall",
-    );
-    await createEvent(
-      "SEARCH-VENUE-OTHER-METACHAR",
-      "Other Venue Event",
-      eventTemplate.dateTime,
-      "The Amazing Opera Hall",
-    );
+    await createEvents([
+      {
+        eventCode: "SEARCH-VENUE-METACHAR",
+        name: "Literal Venue Event",
+        venue: "The .* (Opera) Hall",
+      },
+      {
+        eventCode: "SEARCH-VENUE-OTHER-METACHAR",
+        name: "Other Venue Event",
+        venue: "The Amazing Opera Hall",
+      },
+    ]);
 
     const wildcardText = await request(app)
       .get("/api/events/search")
@@ -189,28 +203,28 @@ describe("GET /api/events/search: venue filter", () => {
 
 describe("GET /api/events/search: category filter", () => {
   it("matches the exact category, excludes past events, and sorts by date", async () => {
-    await createEvent(
-      "SEARCH-CATEGORY-LATER",
-      "Later Concert",
-      "2099-06-20T18:30:00.000Z",
-    );
-    await createEvent(
-      "SEARCH-CATEGORY-SOONER",
-      "Sooner Concert",
-      "2099-06-15T18:30:00.000Z",
-    );
-    await createEvent(
-      "SEARCH-CATEGORY-OTHER",
-      "Theatre Event",
-      eventTemplate.dateTime,
-      eventTemplate.venue,
-      "theatre",
-    );
-    await createEvent(
-      "SEARCH-CATEGORY-PAST",
-      "Past Concert",
-      "2020-01-01T18:30:00.000Z",
-    );
+    await createEvents([
+      {
+        eventCode: "SEARCH-CATEGORY-LATER",
+        name: "Later Concert",
+        dateTime: "2099-06-20T18:30:00.000Z",
+      },
+      {
+        eventCode: "SEARCH-CATEGORY-SOONER",
+        name: "Sooner Concert",
+        dateTime: "2099-06-15T18:30:00.000Z",
+      },
+      {
+        eventCode: "SEARCH-CATEGORY-OTHER",
+        name: "Theatre Event",
+        category: "theatre",
+      },
+      {
+        eventCode: "SEARCH-CATEGORY-PAST",
+        name: "Past Concert",
+        dateTime: "2020-01-01T18:30:00.000Z",
+      },
+    ]);
 
     const response = await request(app)
       .get("/api/events/search")

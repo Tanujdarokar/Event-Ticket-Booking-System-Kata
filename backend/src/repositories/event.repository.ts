@@ -1,11 +1,10 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
+import { ObjectId } from "mongodb";
 import { EventModel } from "../models/event.model";
 import {
   EventSearchCriteria,
   buildUpcomingEventFilter,
-  escapeRegex,
 } from "./event-search-filter";
+import { getTestDatabase } from "../test/test-database";
 
 export interface CreateEventInput {
   eventCode: string;
@@ -17,31 +16,14 @@ export interface CreateEventInput {
   seatsAvailable: number;
 }
 
-function useTestMongo(): boolean {
-  return process.env.NODE_ENV === "test";
-}
-
 async function findUpcomingByField(criteria: EventSearchCriteria) {
   const filter = buildUpcomingEventFilter(criteria);
-  const queryValue =
-    criteria.field === "category"
-      ? criteria.value
-      : escapeRegex(criteria.value);
-  if (useTestMongo()) {
-    const uri = process.env.TEST_MONGO_URI;
-    if (!uri) throw new Error("TEST_MONGO_URI must be set");
-    const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-    const output = execFileSync(
-      process.execPath,
-      [
-        helper,
-        uri,
-        "search-upcoming-events-by-field",
-        JSON.stringify({ field: criteria.field, value: queryValue }),
-      ],
-      { encoding: "utf8" },
-    );
-    return JSON.parse(output);
+  if (process.env.NODE_ENV === "test") {
+    return getTestDatabase()
+      .collection("events")
+      .find(filter)
+      .sort({ dateTime: 1 })
+      .toArray();
   }
 
   return EventModel.find(filter).sort({ dateTime: 1 }).exec();
@@ -49,19 +31,15 @@ async function findUpcomingByField(criteria: EventSearchCriteria) {
 
 export const eventRepository = {
   async findUpcoming() {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [helper, uri, "find-upcoming-events"],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    const now = new Date();
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .find({ dateTime: { $gte: now } })
+        .sort({ dateTime: 1 })
+        .toArray();
     }
 
-    const now = new Date();
     return EventModel.find({ dateTime: { $gte: now } }, null, {
       sort: { dateTime: 1 },
     }).exec();
@@ -80,69 +58,53 @@ export const eventRepository = {
   },
 
   async findByEventCode(eventCode: string) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [helper, uri, "find-event", JSON.stringify({ eventCode })],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .findOne({ eventCode });
     }
 
     return EventModel.findOne({ eventCode }).exec();
   },
 
   async findById(eventId: string) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [helper, uri, "find-event-by-id", JSON.stringify({ eventId })],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .findOne({ _id: new ObjectId(eventId) });
     }
 
     return EventModel.findById(eventId).exec();
   },
 
   async create(input: CreateEventInput) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      execFileSync(
-        process.execPath,
-        [helper, uri, "create-event", JSON.stringify(input)],
-        { stdio: "inherit" },
-      );
-      return eventRepository.findByEventCode(input.eventCode);
+    if (process.env.NODE_ENV === "test") {
+      const now = new Date();
+      const event = { ...input, createdAt: now, updatedAt: now };
+      const result = await getTestDatabase()
+        .collection("events")
+        .insertOne(event);
+      return { ...event, _id: result.insertedId };
     }
 
     return EventModel.create(input);
   },
 
   async updateById(eventId: string, input: CreateEventInput) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [
-          helper,
-          uri,
-          "update-event",
-          JSON.stringify({ eventId, event: input }),
-        ],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .findOneAndUpdate(
+          { _id: new ObjectId(eventId) },
+          {
+            $set: {
+              ...input,
+              dateTime: new Date(input.dateTime),
+              updatedAt: new Date(),
+            },
+          },
+          { returnDocument: "after" },
+        );
     }
 
     return EventModel.findByIdAndUpdate(eventId, input, {
@@ -152,21 +114,14 @@ export const eventRepository = {
   },
 
   async addSeatsById(eventId: string, seats: number) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [
-          helper,
-          uri,
-          "add-event-seats",
-          JSON.stringify({ eventId, seats }),
-        ],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .findOneAndUpdate(
+          { _id: new ObjectId(eventId) },
+          { $inc: { seatsAvailable: seats }, $set: { updatedAt: new Date() } },
+          { returnDocument: "after" },
+        );
     }
 
     return EventModel.findByIdAndUpdate(
@@ -177,16 +132,10 @@ export const eventRepository = {
   },
 
   async deleteById(eventId: string) {
-    if (useTestMongo()) {
-      const uri = process.env.TEST_MONGO_URI;
-      if (!uri) throw new Error("TEST_MONGO_URI must be set");
-      const helper = path.resolve(__dirname, "../test/mongo-test-helper.cjs");
-      const output = execFileSync(
-        process.execPath,
-        [helper, uri, "delete-event", JSON.stringify({ eventId })],
-        { encoding: "utf8" },
-      );
-      return JSON.parse(output);
+    if (process.env.NODE_ENV === "test") {
+      return getTestDatabase()
+        .collection("events")
+        .findOneAndDelete({ _id: new ObjectId(eventId) });
     }
 
     return EventModel.findByIdAndDelete(eventId).exec();

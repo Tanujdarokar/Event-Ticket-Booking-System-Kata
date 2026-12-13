@@ -53,6 +53,9 @@ export async function book(eventId: string, body: object) {
 export async function getSeatsAvailable(eventId: string): Promise<number> {
   const event = await eventRepository.findById(eventId);
   expect(event).not.toBeNull();
+  if (!event) {
+    throw new Error(`Event ${eventId} was not found`);
+  }
   return event.seatsAvailable;
 }
 
