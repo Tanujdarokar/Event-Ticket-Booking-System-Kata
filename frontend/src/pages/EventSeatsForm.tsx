@@ -22,16 +22,19 @@ function EventSeatsForm({
   }
 
   return (
-    <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={handleSubmit}>
-      <div>
+    <form
+      className="mt-5 flex flex-col gap-3 rounded-xl border border-slate-200/70 bg-slate-50/80 p-4 sm:flex-row sm:items-end"
+      onSubmit={handleSubmit}
+    >
+      <div className="min-w-0 flex-1">
         <label
-          className="mb-1 block text-sm font-medium text-slate-700"
+          className="mb-1.5 block text-sm font-semibold text-slate-700"
           htmlFor={`additional-seats-${eventId}`}
         >
           Seats to add for {eventName}
         </label>
         <input
-          className="w-36 rounded-md border border-slate-300 px-3 py-2"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-950 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 sm:max-w-36"
           id={`additional-seats-${eventId}`}
           min="1"
           onChange={(event) => setSeats(event.target.value)}
@@ -41,7 +44,7 @@ function EventSeatsForm({
         />
       </div>
       <button
-        className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:w-auto"
         type="submit"
       >
         Add seats for {eventName}

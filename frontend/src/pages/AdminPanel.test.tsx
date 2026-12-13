@@ -77,6 +77,16 @@ afterEach(() => {
 });
 
 describe("admin panel", () => {
+  it("shows event details and a sold-out badge on the event card", async () => {
+    renderAdminPanel([makeEvent({ seatsAvailable: 0 })]);
+
+    expect(await screen.findByText("Sold out")).toBeTruthy();
+    expect(screen.getByText("concert")).toBeTruthy();
+    expect(screen.getByText("$75.00")).toBeTruthy();
+    expect(screen.getByText("Grand Hall")).toBeTruthy();
+    expect(screen.getByText("0 seats")).toBeTruthy();
+  });
+
   it("creates an event from the add form", async () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({
       data: { event: makeEvent({ _id: "new-event", name: "New Conference" }) },

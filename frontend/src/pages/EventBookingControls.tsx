@@ -45,16 +45,16 @@ function EventBookingControls({
   }
 
   return (
-    <div className="mt-5 space-y-3">
+    <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
       <div>
         <label
-          className="mb-1 block text-sm font-medium text-slate-700"
+          className="mb-1.5 block text-sm font-semibold text-slate-700"
           htmlFor={`tickets-${eventId}`}
         >
           Tickets for {eventName}
         </label>
         <input
-          className="w-full rounded-md border border-slate-300 px-3 py-2 disabled:bg-slate-100"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
           disabled={isUnavailable}
           id={`tickets-${eventId}`}
           max={seatsAvailable}
@@ -73,7 +73,7 @@ function EventBookingControls({
         />
       </div>
       <button
-        className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/15 transition hover:-translate-y-0.5 hover:from-indigo-700 hover:to-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:bg-none disabled:text-slate-500 disabled:shadow-none disabled:hover:translate-y-0"
         disabled={isUnavailable || bookingState.status === "submitting"}
         onClick={bookTickets}
         type="button"

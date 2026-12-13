@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("app navigation", () => {
-  it("renders a dark navigation bar with user and admin links", async () => {
+  it("renders branded navigation with user and admin links", async () => {
     localStorage.setItem("token", createAdminToken());
     vi.spyOn(apiClient, "get").mockResolvedValue({
       data: { events: [] },
@@ -40,7 +40,7 @@ describe("app navigation", () => {
     const nav = await screen.findByRole("navigation", {
       name: "Main navigation",
     });
-    expect(nav.parentElement?.className).toContain("bg-slate-950");
+    expect(within(nav).getByRole("link", { name: /Evently/ })).toBeTruthy();
     expect(within(nav).getByRole("link", { name: "Events" }).getAttribute("href"))
       .toBe("/events");
     expect(
